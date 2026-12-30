@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ru">
+<html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -25,10 +25,7 @@
             font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
             line-height: 1.65;
         }
-        .container {
-            max-width: 780px;
-            margin: 0 auto;
-        }
+        .container { max-width: 780px; margin: 0 auto; }
         header {
             display: flex;
             flex-wrap: wrap;
@@ -39,11 +36,7 @@
             padding-bottom: 16px;
             border-bottom: 1px solid var(--border);
         }
-        .brand {
-            display: flex;
-            align-items: center;
-            gap: 10px;
-        }
+        .brand { display: flex; align-items: center; gap: 10px; }
         .badge {
             display: inline-block;
             font-size: 12px;
@@ -54,15 +47,8 @@
             padding: 4px 10px;
             border-radius: 999px;
         }
-        h1 {
-            margin: 0;
-            font-size: 22px;
-            letter-spacing: -0.01em;
-        }
-        .lang-links {
-            display: flex;
-            gap: 8px;
-        }
+        h1 { margin: 0; font-size: 22px; letter-spacing: -0.01em; }
+        .lang-links { display: flex; flex-wrap: wrap; gap: 8px; }
         .lang-links a {
             color: var(--text);
             text-decoration: none;
@@ -73,10 +59,7 @@
             background: var(--card);
             border: 1px solid var(--border);
         }
-        .lang-links a:hover {
-            border-color: var(--accent);
-            color: var(--accent);
-        }
+        .lang-links a:hover { border-color: var(--accent); color: var(--accent); }
         .card {
             background: var(--card);
             border: 1px solid var(--border);
@@ -84,24 +67,10 @@
             padding: 24px;
             margin-bottom: 20px;
         }
-        h2 {
-            margin-top: 0;
-            font-size: 19px;
-            color: var(--accent);
-        }
-        h3 {
-            margin: 20px 0 6px;
-            font-size: 15px;
-            color: var(--text);
-        }
-        p, li {
-            color: var(--body);
-            font-size: 14px;
-        }
-        ul {
-            padding-left: 20px;
-            margin: 8px 0;
-        }
+        h2 { margin-top: 0; font-size: 19px; color: var(--accent); }
+        h3 { margin: 20px 0 6px; font-size: 15px; color: var(--text); }
+        p, li { color: var(--body); font-size: 14px; }
+        ul { padding-left: 20px; margin: 8px 0; }
         code {
             background: rgba(15, 23, 42, 0.8);
             border: 1px solid var(--border);
@@ -110,20 +79,9 @@
             font-size: 13px;
             color: #34d399;
         }
-        a {
-            color: #34d399;
-        }
-        .meta {
-            color: var(--muted);
-            font-size: 13px;
-            margin-bottom: 14px;
-        }
-        footer {
-            text-align: center;
-            color: var(--muted);
-            font-size: 12px;
-            margin-top: 24px;
-        }
+        a { color: #34d399; }
+        .meta { color: var(--muted); font-size: 13px; margin-bottom: 14px; }
+        footer { text-align: center; color: var(--muted); font-size: 12px; margin-top: 24px; }
     </style>
 </head>
 <body>
@@ -134,107 +92,134 @@
                 <span class="badge">Privacy Policy</span>
             </div>
             <nav class="lang-links" aria-label="Language">
-                <a href="#ru">Русский</a>
                 <a href="#en">English</a>
+                <a href="#ru">Русский</a>
+                <a href="#uk">Українська</a>
+                <a href="#pl">Polski</a>
             </nav>
         </header>
-
-        <section id="ru" class="card">
-            <h2>Политика конфиденциальности</h2>
-            <p class="meta">Дата вступления в силу: 30 декабря 2026 г. · Приложение: QR Latency Meter</p>
-
-            <p>
-                Приложение <strong>QR Latency Meter</strong> разработано как локальный офлайн-инструмент для измерения сквозной
-                задержки видеосигнала с помощью QR-кодов. Мы уважаем вашу конфиденциальность и не собираем персональные данные.
-            </p>
-
-            <h3>1. Какие данные мы собираем</h3>
-            <p>
-                Приложение <strong>не собирает, не хранит на серверах и не передаёт третьим лицам</strong> никакие персональные
-                или технические данные пользователей. В приложении нет регистрации, рекламы, аналитики и трекеров.
-            </p>
-
-            <h3>2. Использование камеры (<code>android.permission.CAMERA</code>)</h3>
-            <ul>
-                <li>Доступ к камере запрашивается исключительно для распознавания QR-кодов с временными метками в реальном времени.</li>
-                <li>Обработка видеопотока выполняется <strong>полностью локально на устройстве</strong> с помощью встроенной офлайн-библиотеки Google ML Kit Barcode Scanning.</li>
-                <li>Приложение не записывает видео, не делает фотографии, не сохраняет кадры с камеры и не отправляет их по сети.</li>
-            </ul>
-
-            <h3>3. Экспорт результатов в CSV</h3>
-            <p>
-                При нажатии кнопки «Экспорт CSV» приложение сохраняет таблицу ваших замеров задержки (числовые временные метки и
-                значения в миллисекундах) только в выбранное вами место на устройстве через системный диалог Android.
-            </p>
-
-            <h3>4. Передача данных третьим сторонам</h3>
-            <p>
-                Данные не передаются третьим лицам и не покидают ваше устройство. Приложение работает полностью автономно без
-                подключения к интернету.
-            </p>
-
-            <h3>5. Конфиденциальность детей</h3>
-            <p>
-                Приложение предназначено для технической диагностики видеосистем и не собирает никаких данных ни от взрослых,
-                ни от детей.
-            </p>
-
-            <h3>6. Изменения и контакты</h3>
-            <p>
-                По вопросам, связанным с конфиденциальностью или работой приложения, вы можете обратиться через репозиторий проекта:
-                <a href="https://github.com/DmytroKostin0/qr/issues">github.com/DmytroKostin0/qr/issues</a>.
-            </p>
-        </section>
 
         <section id="en" class="card">
             <h2>Privacy Policy</h2>
             <p class="meta">Effective Date: December 30, 2026 · App: QR Latency Meter</p>
-
             <p>
                 <strong>QR Latency Meter</strong> is a local offline utility designed to measure end-to-end video latency using
                 timestamp QR codes. We respect your privacy and do not collect any personal information.
             </p>
-
             <h3>1. Information We Collect</h3>
             <p>
                 The app <strong>does not collect, store on external servers, or share</strong> any personal, device, or usage data.
                 There are no user accounts, advertisements, third-party analytics, or tracking SDKs in the app.
             </p>
-
             <h3>2. Camera Permission (<code>android.permission.CAMERA</code>)</h3>
             <ul>
                 <li>Camera access is used solely to detect timestamp QR codes in real time while the Scanner tab is active.</li>
                 <li>All frame processing runs <strong>100% locally on your device</strong> using the bundled offline Google ML Kit Barcode Scanning library.</li>
                 <li>No camera frames, photos, or videos are ever recorded, saved to storage, or transmitted over the network.</li>
             </ul>
-
             <h3>3. CSV Export</h3>
             <p>
                 When you tap "Export CSV", the app writes numeric latency measurement rows only to the file location you explicitly
                 select via the Android system file picker.
             </p>
-
-            <h3>4. Third-Party Sharing</h3>
-            <p>
-                No data is shared with third parties. The app functions completely offline without requiring network access.
-            </p>
-
-            <h3>5. Children's Privacy</h3>
-            <p>
-                This app is a technical video-testing utility and does not knowingly collect any personal information from anyone,
-                including children.
-            </p>
-
-            <h3>6. Contact</h3>
+            <h3>4. Contact</h3>
             <p>
                 If you have questions about this Privacy Policy, please open an issue at
                 <a href="https://github.com/DmytroKostin0/qr/issues">github.com/DmytroKostin0/qr/issues</a>.
             </p>
         </section>
 
-        <footer>
-            QR Latency Meter · DmytroKostin0
-        </footer>
+        <section id="ru" class="card">
+            <h2>Политика конфиденциальности</h2>
+            <p class="meta">Дата вступления в силу: 30 декабря 2026 г. · Приложение: QR Latency Meter</p>
+            <p>
+                Приложение <strong>QR Latency Meter</strong> разработано как локальный офлайн-инструмент для измерения сквозной
+                задержки видеосигнала с помощью QR-кодов. Мы уважаем вашу конфиденциальность и не собираем персональные данные.
+            </p>
+            <h3>1. Какие данные мы собираем</h3>
+            <p>
+                Приложение <strong>не собирает, не хранит на серверах и не передаёт третьим лицам</strong> никакие персональные
+                или технические данные пользователей. В приложении нет регистрации, рекламы, аналитики и трекеров.
+            </p>
+            <h3>2. Использование камеры (<code>android.permission.CAMERA</code>)</h3>
+            <ul>
+                <li>Доступ к камере запрашивается исключительно для распознавания QR-кодов с временными метками в реальном времени.</li>
+                <li>Обработка видеопотока выполняется <strong>полностью локально на устройстве</strong> с помощью встроенной офлайн-библиотеки Google ML Kit Barcode Scanning.</li>
+                <li>Приложение не записывает видео, не делает фотографии, не сохраняет кадры с камеры и не отправляет их по сети.</li>
+            </ul>
+            <h3>3. Экспорт результатов в CSV</h3>
+            <p>
+                При нажатии кнопки «Экспорт CSV» приложение сохраняет таблицу замеров задержки только в выбранное вами место на
+                устройстве через системный диалог Android.
+            </p>
+            <h3>4. Контакты</h3>
+            <p>
+                По вопросам, связанным с конфиденциальностью, обращайтесь через репозиторий:
+                <a href="https://github.com/DmytroKostin0/qr/issues">github.com/DmytroKostin0/qr/issues</a>.
+            </p>
+        </section>
+
+        <section id="uk" class="card">
+            <h2>Політика конфіденційності</h2>
+            <p class="meta">Дата набуття чинності: 30 грудня 2026 р. · Застосунок: QR Latency Meter</p>
+            <p>
+                Застосунок <strong>QR Latency Meter</strong> створений як локальний офлайн-інструмент для вимірювання наскрізної
+                затримки відео за допомогою QR-кодів. Ми поважаємо вашу конфіденційність і не збираємо персональні дані.
+            </p>
+            <h3>1. Які дані ми збираємо</h3>
+            <p>
+                Застосунок <strong>не збирає, не зберігає на серверах і не передає третім особам</strong> жодних персональних або
+                технічних даних користувачів. У застосунку немає реєстрації, реклами, аналітики та трекерів.
+            </p>
+            <h3>2. Використання камери (<code>android.permission.CAMERA</code>)</h3>
+            <ul>
+                <li>Доступ до камери використовується виключно для розпізнавання QR-кодів із часовими мітками в реальному часі.</li>
+                <li>Обробка відеопотоку відбувається <strong>повністю локально на пристрої</strong> за допомогою вбудованої офлайн-бібліотеки Google ML Kit Barcode Scanning.</li>
+                <li>Застосунок не записує відео, не робить фотографій, не зберігає кадри з камери та не передає їх мережею.</li>
+            </ul>
+            <h3>3. Експорт результатів у CSV</h3>
+            <p>
+                Після натискання кнопки «Експорт CSV» застосунок зберігає таблицю замірів затримки лише в обране вами місце на
+                пристрої через системний діалог Android.
+            </p>
+            <h3>4. Контакти</h3>
+            <p>
+                Із питань щодо конфіденційності звертайтеся через репозиторій проєкту:
+                <a href="https://github.com/DmytroKostin0/qr/issues">github.com/DmytroKostin0/qr/issues</a>.
+            </p>
+        </section>
+
+        <section id="pl" class="card">
+            <h2>Polityka prywatności</h2>
+            <p class="meta">Data wejścia w życie: 30 grudnia 2026 r. · Aplikacja: QR Latency Meter</p>
+            <p>
+                <strong>QR Latency Meter</strong> to lokalne narzędzie offline służące do pomiaru całkowitego opóźnienia wideo
+                za pomocą kodów QR ze znacznikiem czasu. Szanujemy Twoją prywatność i nie gromadzimy żadnych danych osobowych.
+            </p>
+            <h3>1. Jakie dane gromadzimy</h3>
+            <p>
+                Aplikacja <strong>nie gromadzi, nie przechowuje na serwerach zewnętrznych ani nie udostępnia</strong> żadnych danych
+                osobowych ani technicznych. Aplikacja nie zawiera kont użytkowników, reklam, analityki ani trackerów.
+            </p>
+            <h3>2. Uprawnienie aparatu (<code>android.permission.CAMERA</code>)</h3>
+            <ul>
+                <li>Dostęp do aparatu służy wyłącznie do rozpoznawania kodów QR ze znacznikiem czasu w czasie rzeczywistym na zakładce „Skaner”.</li>
+                <li>Przetwarzanie klatek odbywa się <strong>w 100% lokalnie na urządzeniu</strong> z użyciem wbudowanej biblioteki offline Google ML Kit Barcode Scanning.</li>
+                <li>Aplikacja nie nagrywa wideo, nie zapisuje zdjęć ani nie przesyła obrazu z kamery przez sieć.</li>
+            </ul>
+            <h3>3. Eksport wyników do CSV</h3>
+            <p>
+                Po naciśnięciu „Eksportuj CSV” aplikacja zapisuje wyłącznie liczbowe wyniki pomiarów w lokalizacji wybranej przez
+                Ciebie w systemowym oknie wyboru pliku Androida.
+            </p>
+            <h3>4. Kontakt</h3>
+            <p>
+                W sprawach związanych z prywatnością prosimy o zgłoszenie w repozytorium projektu:
+                <a href="https://github.com/DmytroKostin0/qr/issues">github.com/DmytroKostin0/qr/issues</a>.
+            </p>
+        </section>
+
+        <footer>QR Latency Meter · DmytroKostin0</footer>
     </main>
 </body>
 </html>

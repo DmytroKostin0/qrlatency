@@ -1,0 +1,1615 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="theme-color" content="#0f172a">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <title>QR Latency Meter</title>
+
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'ui-monospace', 'monospace'],
+                    },
+                    colors: {
+                        slatebg: '#0f172a',
+                        cardbg: '#1e293b',
+                    }
+                }
+            }
+        };
+    </script>
+
+    <style>
+        html, body {
+            background-color: #0f172a;
+            color: #f8fafc;
+            -webkit-tap-highlight-color: transparent;
+            -webkit-text-size-adjust: 100%;
+            overscroll-behavior-y: contain;
+            touch-action: manipulation;
+        }
+
+        body {
+            padding-top: env(safe-area-inset-top);
+            padding-bottom: env(safe-area-inset-bottom);
+            padding-left: env(safe-area-inset-left);
+            padding-right: env(safe-area-inset-right);
+        }
+
+        #qrCanvas {
+            image-rendering: pixelated;
+            image-rendering: crisp-edges;
+        }
+
+        .tabular-nums {
+            font-variant-numeric: tabular-nums;
+        }
+
+        input[type="range"] {
+            accent-color: #10b981;
+        }
+
+        /* Fallback fullscreen mode for mobile browsers without Fullscreen API (e.g. iOS Safari) */
+        .pseudo-fullscreen {
+            position: fixed !important;
+            inset: 0 !important;
+            z-index: 60 !important;
+            border-radius: 0 !important;
+            border: none !important;
+            margin: 0 !important;
+            padding: max(16px, env(safe-area-inset-top)) 16px max(72px, env(safe-area-inset-bottom)) 16px !important;
+            display: flex !important;
+            align-items: center !important;
+            justify-content: center !important;
+            background: #ffffff !important;
+        }
+    </style>
+</head>
+<body class="min-h-[100dvh] flex flex-col font-sans selection:bg-emerald-500/30">
+
+    <!-- Top navigation bar -->
+    <header class="sticky top-0 z-30 bg-slatebg/95 backdrop-blur-md border-b border-slate-800 px-3 py-2.5">
+        <div class="max-w-2xl mx-auto flex flex-col gap-2">
+            <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2 min-w-0">
+                    <span class="inline-flex items-center justify-center w-7 h-7 shrink-0 rounded-lg bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6l4 2m6-2a10 10 0 11-20 0 10 10 0 0120 0z"/>
+                        </svg>
+                    </span>
+                    <h1 class="text-sm sm:text-base font-bold tracking-tight text-slate-100 truncate">QR Latency Meter</h1>
+                </div>
+
+                <button id="toggleHelpBtn" type="button" class="shrink-0 text-xs font-medium text-slate-400 hover:text-slate-200 px-2.5 py-1.5 rounded-lg bg-slate-800/80 border border-slate-700/80 transition">
+                    How to use?
+                </button>
+            </div>
+
+            <!-- Mode tabs: Scanner first (default), QR Generator second -->
+            <nav class="grid grid-cols-2 gap-1.5 bg-slate-900/90 p-1 rounded-xl border border-slate-800" role="tablist">
+                <button id="tabScanner" type="button" role="tab" aria-selected="true"
+                    class="py-2 px-3 rounded-lg text-xs sm:text-sm font-semibold transition-all bg-emerald-500 text-slate-950 shadow-sm">
+                    Scanner
+                </button>
+                <button id="tabGenerator" type="button" role="tab" aria-selected="false"
+                    class="py-2 px-3 rounded-lg text-xs sm:text-sm font-semibold transition-all text-slate-400 hover:text-slate-200">
+                    QR Generator
+                </button>
+            </nav>
+        </div>
+    </header>
+
+    <!-- Collapsible instructions -->
+    <section id="helpPanel" class="hidden bg-cardbg/95 border-b border-slate-700/80 px-4 py-3 text-xs sm:text-sm text-slate-300">
+        <div class="max-w-2xl mx-auto space-y-2">
+            <p id="helpTitle" class="font-semibold text-emerald-400"></p>
+            <ol class="list-decimal list-inside space-y-1 text-slate-300 leading-relaxed">
+                <li id="helpStep1"></li>
+                <li id="helpStep2"></li>
+                <li id="helpStep3"></li>
+                <li id="helpStep4"></li>
+            </ol>
+        </div>
+    </section>
+
+    <!-- Non-blocking toast container -->
+    <div id="toastContainer" class="fixed bottom-4 left-1/2 -translate-x-1/2 z-50 w-[92%] max-w-md pointer-events-none flex flex-col gap-2"></div>
+
+    <!-- Floating exit pill for fullscreen QR mode -->
+    <button id="exitFullscreenPill" type="button"
+        class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-[70] flex items-center gap-2.5 px-4 py-2 rounded-full bg-slate-900/90 border border-slate-700 text-xs font-semibold text-slate-100 shadow-xl backdrop-blur">
+        <span id="fsTelemetry" class="font-mono text-emerald-400 tabular-nums"></span>
+        <span id="exitFullscreenPillText">Exit</span>
+    </button>
+
+    <main class="flex-1 w-full max-w-2xl mx-auto px-3 py-3 flex flex-col gap-3">
+
+        <!-- ========================================================= -->
+        <!-- MODE 1 (DEFAULT): SCANNER (LATENCY MEASUREMENT)           -->
+        <!-- ========================================================= -->
+        <section id="scannerSection" class="flex flex-col gap-3">
+
+            <!-- Camera controls & engine badge -->
+            <div class="bg-cardbg rounded-xl p-2.5 border border-slate-800 flex flex-wrap items-center justify-between gap-2">
+                <div class="flex items-center gap-2 flex-1 min-w-[150px]">
+                    <select id="cameraSelect"
+                        class="w-full bg-slate-900 text-slate-200 text-xs rounded-lg border border-slate-700 px-2.5 py-2 focus:outline-none focus:border-emerald-500">
+                        <option value="">Loading cameras…</option>
+                    </select>
+                </div>
+
+                <div class="flex items-center gap-1.5">
+                    <span id="engineBadge" class="text-[11px] font-mono px-2 py-1 rounded-md bg-slate-800 text-slate-300 border border-slate-700">
+                        …
+                    </span>
+                    <button id="pauseScanBtn" type="button"
+                        class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold text-slate-100 transition active:scale-95">
+                        Pause
+                    </button>
+                </div>
+            </div>
+
+            <!-- Viewfinder + overlay canvas -->
+            <div class="relative w-full aspect-[4/3] sm:aspect-video bg-black rounded-2xl overflow-hidden border border-slate-800 shadow-lg">
+                <video id="cameraVideo" class="w-full h-full object-cover" playsinline webkit-playsinline="true" autoplay muted></video>
+                <canvas id="overlayCanvas" class="absolute inset-0 w-full h-full pointer-events-none"></canvas>
+
+                <div id="scanHintOverlay" class="absolute bottom-3 left-1/2 -translate-x-1/2 max-w-[92%] truncate bg-slate-950/80 backdrop-blur-sm border border-slate-700/80 text-slate-200 text-xs font-medium px-3.5 py-1.5 rounded-full whitespace-nowrap shadow">
+                </div>
+
+                <div id="cameraErrorOverlay" class="hidden absolute inset-0 bg-slate-950/90 flex flex-col items-center justify-center p-5 text-center gap-3">
+                    <p id="cameraErrorText" class="text-sm text-rose-400 font-medium"></p>
+                    <button id="retryCameraBtn" type="button" class="px-4 py-2 rounded-xl bg-emerald-500 text-slate-950 text-xs font-bold active:scale-95 transition">
+                    </button>
+                </div>
+            </div>
+
+            <!-- Current latency & outlier filter -->
+            <div class="bg-cardbg rounded-2xl p-3.5 border border-slate-800 flex items-center justify-between gap-3">
+                <div>
+                    <div id="currentLatencyLabel" class="text-[11px] uppercase tracking-wider text-slate-400 font-semibold"></div>
+                    <div class="flex items-baseline gap-1.5 mt-0.5">
+                        <span id="currentLatencyVal" class="font-mono text-3xl sm:text-4xl font-bold text-emerald-400 tabular-nums">---</span>
+                        <span id="unitMsLabel" class="text-sm text-slate-400 font-medium"></span>
+                    </div>
+                </div>
+
+                <div class="flex flex-col items-end gap-1">
+                    <label id="maxOutlierLabel" for="maxOutlierInput" class="text-[11px] text-slate-400"></label>
+                    <input id="maxOutlierInput" type="number" inputmode="numeric" min="100" max="60000" step="100" value="5000"
+                        class="w-24 bg-slate-900 border border-slate-700 rounded-lg px-2 py-1 text-right font-mono text-xs text-slate-200 focus:outline-none focus:border-emerald-500">
+                </div>
+            </div>
+
+            <!-- 4x2 statistics grid -->
+            <div class="grid grid-cols-4 gap-2">
+                <div class="bg-cardbg rounded-xl p-2.5 border border-slate-800">
+                    <div id="lblAvg" class="text-[10px] text-slate-400 uppercase truncate"></div>
+                    <div id="statAvg" class="font-mono text-sm sm:text-base font-bold text-slate-100 tabular-nums mt-0.5">—</div>
+                </div>
+                <div class="bg-cardbg rounded-xl p-2.5 border border-slate-800">
+                    <div id="lblMin" class="text-[10px] text-slate-400 uppercase truncate"></div>
+                    <div id="statMin" class="font-mono text-sm sm:text-base font-bold text-emerald-400 tabular-nums mt-0.5">—</div>
+                </div>
+                <div class="bg-cardbg rounded-xl p-2.5 border border-slate-800">
+                    <div id="lblMax" class="text-[10px] text-slate-400 uppercase truncate"></div>
+                    <div id="statMax" class="font-mono text-sm sm:text-base font-bold text-amber-400 tabular-nums mt-0.5">—</div>
+                </div>
+                <div class="bg-cardbg rounded-xl p-2.5 border border-slate-800">
+                    <div id="lblMedian" class="text-[10px] text-slate-400 uppercase truncate"></div>
+                    <div id="statP50" class="font-mono text-sm sm:text-base font-bold text-slate-100 tabular-nums mt-0.5">—</div>
+                </div>
+                <div class="bg-cardbg rounded-xl p-2.5 border border-slate-800">
+                    <div class="text-[10px] text-slate-400 uppercase">p95</div>
+                    <div id="statP95" class="font-mono text-sm sm:text-base font-bold text-slate-200 tabular-nums mt-0.5">—</div>
+                </div>
+                <div class="bg-cardbg rounded-xl p-2.5 border border-slate-800">
+                    <div class="text-[10px] text-slate-400 uppercase">p99</div>
+                    <div id="statP99" class="font-mono text-sm sm:text-base font-bold text-slate-200 tabular-nums mt-0.5">—</div>
+                </div>
+                <div class="bg-cardbg rounded-xl p-2.5 border border-slate-800">
+                    <div id="lblJitter" class="text-[10px] text-slate-400 uppercase truncate"></div>
+                    <div id="statStd" class="font-mono text-sm sm:text-base font-bold text-slate-200 tabular-nums mt-0.5">—</div>
+                </div>
+                <div class="bg-cardbg rounded-xl p-2.5 border border-slate-800">
+                    <div id="lblCount" class="text-[10px] text-slate-400 uppercase truncate"></div>
+                    <div id="statCount" class="font-mono text-sm sm:text-base font-bold text-slate-100 tabular-nums mt-0.5">0</div>
+                </div>
+            </div>
+
+            <!-- Live 60-measurement chart -->
+            <div class="bg-cardbg rounded-xl p-3 border border-slate-800">
+                <div class="flex items-center justify-between mb-1.5 gap-2">
+                    <span id="chartTitle" class="text-[11px] uppercase tracking-wider text-slate-400 font-semibold truncate"></span>
+                    <span class="text-[11px] text-emerald-400 font-mono flex items-center gap-1 shrink-0">
+                        <span class="inline-block w-2.5 h-0.5 bg-emerald-400"></span>
+                        <span id="chartAvgLegend"></span>
+                    </span>
+                </div>
+                <div class="w-full h-24 relative">
+                    <canvas id="chartCanvas" class="w-full h-full block"></canvas>
+                </div>
+            </div>
+
+            <!-- Reset & Export CSV buttons -->
+            <div class="grid grid-cols-2 gap-2.5 pb-4">
+                <button id="resetStatsBtn" type="button"
+                    class="py-2.5 px-4 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs sm:text-sm font-semibold text-slate-200 transition active:scale-[0.98]">
+                </button>
+                <button id="exportCsvBtn" type="button"
+                    class="py-2.5 px-4 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs sm:text-sm font-bold transition active:scale-[0.98]">
+                </button>
+            </div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- MODE 2: QR CODE GENERATOR (EXPLICIT 1..100 FPS, DEF 30)   -->
+        <!-- ========================================================= -->
+        <section id="generatorSection" class="hidden flex flex-col gap-3 pb-4">
+            <div id="qrWrapper" class="bg-white rounded-2xl p-4 sm:p-6 flex items-center justify-center shadow-lg border border-slate-700/50 transition-all">
+                <canvas id="qrCanvas" class="max-w-full h-auto rounded-lg"></canvas>
+            </div>
+
+            <!-- Generator telemetry -->
+            <div class="grid grid-cols-2 gap-2.5">
+                <div class="bg-cardbg rounded-xl p-3 border border-slate-800">
+                    <div id="lblTimestamp" class="text-[11px] uppercase tracking-wider text-slate-400 font-medium"></div>
+                    <div id="genTimestamp" class="font-mono text-sm sm:text-lg font-bold text-emerald-400 tabular-nums mt-0.5 truncate">0000000000000</div>
+                </div>
+                <div class="bg-cardbg rounded-xl p-3 border border-slate-800">
+                    <div id="lblRefreshRate" class="text-[11px] uppercase tracking-wider text-slate-400 font-medium"></div>
+                    <div class="flex items-baseline gap-1 mt-0.5">
+                        <span id="genFps" class="font-mono text-base sm:text-lg font-bold text-slate-100 tabular-nums">0</span>
+                        <span id="genTargetFpsSuffix" class="font-mono text-xs text-slate-400">/ 30 FPS</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Generator controls -->
+            <div class="bg-cardbg rounded-xl p-3.5 border border-slate-800 flex flex-col gap-4">
+                <!-- Target FPS slider + stepper + input (1..100, default 30) -->
+                <div class="flex flex-col gap-1.5">
+                    <div class="flex items-center justify-between gap-2">
+                        <span id="fpsSettingLabel" class="text-xs text-slate-300 font-medium"></span>
+                        <div class="flex items-center gap-1.5">
+                            <button id="fpsDecBtn" type="button" aria-label="-1 FPS"
+                                class="w-7 h-7 rounded-lg bg-slate-900 border border-slate-700 text-slate-200 font-bold text-sm flex items-center justify-center active:scale-95">
+                                −
+                            </button>
+                            <input id="fpsInput" type="number" inputmode="numeric" min="1" max="100" value="30"
+                                class="w-14 bg-slate-900 border border-slate-700 rounded-lg px-1.5 py-1 text-center font-mono text-xs font-semibold text-emerald-400 focus:outline-none focus:border-emerald-500">
+                            <button id="fpsIncBtn" type="button" aria-label="+1 FPS"
+                                class="w-7 h-7 rounded-lg bg-slate-900 border border-slate-700 text-slate-200 font-bold text-sm flex items-center justify-center active:scale-95">
+                                +
+                            </button>
+                        </div>
+                    </div>
+                    <input id="fpsSlider" type="range" min="1" max="100" value="30" class="w-full h-2 bg-slate-700 rounded-lg cursor-pointer">
+                </div>
+
+                <!-- QR size slider -->
+                <div class="flex flex-col gap-1.5">
+                    <div class="flex justify-between text-xs">
+                        <span id="qrSizeTitle" class="text-slate-300 font-medium"></span>
+                        <span id="qrSizeLabel" class="font-mono text-emerald-400 font-semibold">85%</span>
+                    </div>
+                    <input id="qrSizeSlider" type="range" min="50" max="100" value="85" class="w-full h-2 bg-slate-700 rounded-lg cursor-pointer">
+                </div>
+
+                <!-- Fullscreen & Wake Lock -->
+                <div class="grid grid-cols-2 gap-2">
+                    <button id="fullscreenBtn" type="button"
+                        class="flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs sm:text-sm font-medium text-slate-100 transition active:scale-[0.98]">
+                        <svg class="w-4 h-4 text-slate-300 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4"/>
+                        </svg>
+                        <span id="fullscreenBtnText" class="truncate"></span>
+                    </button>
+
+                    <button id="wakeLockBtn" type="button"
+                        class="flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs sm:text-sm font-medium text-slate-100 transition active:scale-[0.98]">
+                        <span id="wakeLockDot" class="w-2 h-2 shrink-0 rounded-full bg-slate-500"></span>
+                        <span id="wakeLockText" class="truncate"></span>
+                    </button>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <script>
+        (function () {
+            'use strict';
+
+            // =====================================================================
+            // LOCALIZATION (RU / UK / EN / PL, fallback to EN)
+            // =====================================================================
+            const I18N = {
+                en: {
+                    title: 'QR Latency Meter — Video Latency Measurement',
+                    helpBtn: 'How to use?',
+                    tabScanner: 'Scanner',
+                    tabGenerator: 'QR Generator',
+                    helpTitle: 'How to measure end-to-end latency (no clock sync):',
+                    helpStep1: 'Open the "QR Generator" tab on the source screen (another phone, tablet, or PC).',
+                    helpStep2: 'Point the camera under test at this QR code so its video appears on the receiver screen.',
+                    helpStep3: 'Open "Scanner" on this phone and frame both screens at once (source and receiver).',
+                    helpStep4: 'The app detects both QR codes in one frame and calculates: <span class="font-mono text-emerald-400">Source</span> − <span class="font-mono text-amber-400">Receiver</span>.',
+                    timestampLabel: 'Timestamp (ms)',
+                    refreshRateLabel: 'Refresh rate',
+                    fpsSettingLabel: 'Refresh rate (FPS)',
+                    qrSizeTitle: 'QR code size',
+                    fullscreen: 'Fullscreen',
+                    exitFullscreen: 'Exit',
+                    wakeActive: 'Screen: awake',
+                    wakeAuto: 'Screen: auto',
+                    wakeUnsupported: 'Unsupported',
+                    cameraLoading: 'Loading cameras…',
+                    cameraNone: 'No cameras found',
+                    cameraFallbackName: (n) => `Camera ${n}`,
+                    pause: 'Pause',
+                    resume: 'Resume',
+                    scanHint: (n) => `Point camera at both screens (found: ${n}/2)`,
+                    errNoMedia: 'Browser does not support camera access (HTTPS required).',
+                    errCameraOpen: 'Failed to open camera. Check browser permissions.',
+                    retry: 'Try again',
+                    currentLatency: 'Current latency',
+                    unitMs: 'ms',
+                    filterMax: 'Max filter (ms)',
+                    avg: 'Avg',
+                    min: 'Min',
+                    max: 'Max',
+                    median: 'Median',
+                    jitter: 'Jitter',
+                    samples: 'Samples',
+                    chartTitle: 'History (last 60 samples)',
+                    chartAvg: 'Average',
+                    waitingData: 'Waiting for data…',
+                    reset: 'Reset',
+                    exportCsv: 'Export CSV',
+                    foundOne: 'Found 1/2',
+                    source: 'Source',
+                    receiver: 'Receiver',
+                    msPill: (v) => `${v} ms`,
+                    msPillFiltered: (v) => `${v} ms (filter)`,
+                    toastReset: 'Statistics reset',
+                    toastNoExport: 'No data to export',
+                    toastExported: (n) => `Exported samples: ${n}`,
+                    engineInit: 'Init…',
+                    engineNative: 'BarcodeDetector (HW)',
+                    engineJsQr: 'jsQR (Fallback)',
+                },
+                ru: {
+                    title: 'QR Latency Meter — Измеритель задержки видео',
+                    helpBtn: 'Как пользоваться?',
+                    tabScanner: 'Сканер',
+                    tabGenerator: 'Генератор QR',
+                    helpTitle: 'Как измерить сквозную задержку (без синхронизации часов):',
+                    helpStep1: 'На экране-источнике откройте вкладку «Генератор QR» (можно на другом телефоне, планшете или ПК).',
+                    helpStep2: 'Наведите тестируемую камеру на этот QR-код так, чтобы её изображение выводилось на экран-приёмник.',
+                    helpStep3: 'На этом смартфоне откройте «Сканер» и направьте камеру так, чтобы в кадр попали оба экрана сразу (источник и приёмник).',
+                    helpStep4: 'Приложение найдёт оба QR-кода в одном кадре и мгновенно вычислит разницу: <span class="font-mono text-emerald-400">Источник</span> − <span class="font-mono text-amber-400">Приёмник</span>.',
+                    timestampLabel: 'Метка времени (мс)',
+                    refreshRateLabel: 'Частота обновления',
+                    fpsSettingLabel: 'Частота обновления (FPS)',
+                    qrSizeTitle: 'Размер QR-кода',
+                    fullscreen: 'На весь экран',
+                    exitFullscreen: 'Выйти',
+                    wakeActive: 'Экран: активен',
+                    wakeAuto: 'Экран: авто',
+                    wakeUnsupported: 'Не поддерживается',
+                    cameraLoading: 'Загрузка камер…',
+                    cameraNone: 'Камеры не найдены',
+                    cameraFallbackName: (n) => `Камера ${n}`,
+                    pause: 'Пауза',
+                    resume: 'Продолжить',
+                    scanHint: (n) => `Наведите камеру на оба экрана (найдено: ${n}/2)`,
+                    errNoMedia: 'Браузер не поддерживает доступ к камере (требуется HTTPS).',
+                    errCameraOpen: 'Не удалось открыть камеру. Проверьте разрешения браузера.',
+                    retry: 'Повторить попытку',
+                    currentLatency: 'Текущая задержка',
+                    unitMs: 'мс',
+                    filterMax: 'Фильтр макс. (мс)',
+                    avg: 'Средняя',
+                    min: 'Мин',
+                    max: 'Макс',
+                    median: 'Медиана',
+                    jitter: 'Джиттер',
+                    samples: 'Замеров',
+                    chartTitle: 'История (последние 60 замеров)',
+                    chartAvg: 'Средняя',
+                    waitingData: 'Ожидание данных…',
+                    reset: 'Сброс',
+                    exportCsv: 'Экспорт CSV',
+                    foundOne: 'Найден 1/2',
+                    source: 'Источник',
+                    receiver: 'Приёмник',
+                    msPill: (v) => `${v} мс`,
+                    msPillFiltered: (v) => `${v} мс (фильтр)`,
+                    toastReset: 'Статистика сброшена',
+                    toastNoExport: 'Нет данных для экспорта',
+                    toastExported: (n) => `Экспортировано замеров: ${n}`,
+                    engineInit: 'Инициализация…',
+                    engineNative: 'BarcodeDetector (HW)',
+                    engineJsQr: 'jsQR (Fallback)',
+                },
+                uk: {
+                    title: 'QR Latency Meter — Вимірювач затримки відео',
+                    helpBtn: 'Як користуватися?',
+                    tabScanner: 'Сканер',
+                    tabGenerator: 'Генератор QR',
+                    helpTitle: 'Як виміряти наскрізну затримку (без синхронізації годинників):',
+                    helpStep1: 'На екрані-джерелі відкрийте вкладку «Генератор QR» (можна на іншому смартфоні, планшеті або ПК).',
+                    helpStep2: 'Наведіть тестовану камеру на цей QR-код так, щоб її зображення виводилося на екран-приймач.',
+                    helpStep3: 'На цьому смартфоні відкрийте «Сканер» і наведіть камеру так, щоб у кадр потрапили обидва екрани одночасно (джерело та приймач).',
+                    helpStep4: 'Застосунок знайде обидва QR-коди в одному кадрі та миттєво обчислить різницю: <span class="font-mono text-emerald-400">Джерело</span> − <span class="font-mono text-amber-400">Приймач</span>.',
+                    timestampLabel: 'Мітка часу (мс)',
+                    refreshRateLabel: 'Частота оновлення',
+                    fpsSettingLabel: 'Частота оновлення (FPS)',
+                    qrSizeTitle: 'Розмір QR-коду',
+                    fullscreen: 'На весь екран',
+                    exitFullscreen: 'Вийти',
+                    wakeActive: 'Екран: активний',
+                    wakeAuto: 'Екран: авто',
+                    wakeUnsupported: 'Не підтримується',
+                    cameraLoading: 'Завантаження камер…',
+                    cameraNone: 'Камери не знайдено',
+                    cameraFallbackName: (n) => `Камера ${n}`,
+                    pause: 'Пауза',
+                    resume: 'Продовжити',
+                    scanHint: (n) => `Наведіть камеру на обидва екрани (знайдено: ${n}/2)`,
+                    errNoMedia: 'Браузер не підтримує доступ до камери (потрібен HTTPS).',
+                    errCameraOpen: 'Не вдалося відкрити камеру. Перевірте дозволи браузера.',
+                    retry: 'Спробувати ще раз',
+                    currentLatency: 'Поточна затримка',
+                    unitMs: 'мс',
+                    filterMax: 'Фільтр макс. (мс)',
+                    avg: 'Середня',
+                    min: 'Мін',
+                    max: 'Макс',
+                    median: 'Медіана',
+                    jitter: 'Джитер',
+                    samples: 'Замірів',
+                    chartTitle: 'Історія (останні 60 замірів)',
+                    chartAvg: 'Середня',
+                    waitingData: 'Очікування даних…',
+                    reset: 'Скинути',
+                    exportCsv: 'Експорт CSV',
+                    foundOne: 'Знайдено 1/2',
+                    source: 'Джерело',
+                    receiver: 'Приймач',
+                    msPill: (v) => `${v} мс`,
+                    msPillFiltered: (v) => `${v} мс (фільтр)`,
+                    toastReset: 'Статистику скинуто',
+                    toastNoExport: 'Немає даних для експорту',
+                    toastExported: (n) => `Експортовано замірів: ${n}`,
+                    engineInit: 'Ініціалізація…',
+                    engineNative: 'BarcodeDetector (HW)',
+                    engineJsQr: 'jsQR (Fallback)',
+                },
+                pl: {
+                    title: 'QR Latency Meter — Pomiar opóźnienia wideo',
+                    helpBtn: 'Jak używać?',
+                    tabScanner: 'Skaner',
+                    tabGenerator: 'Generator QR',
+                    helpTitle: 'Jak zmierzyć opóźnienie wideo (bez synchronizacji zegarów):',
+                    helpStep1: 'Na ekranie źródłowym otwórz zakładkę „Generator QR” (na innym telefonie, tablecie lub komputerze).',
+                    helpStep2: 'Skieruj testowaną kamerę na ten kod QR tak, aby jej obraz wyświetlał się na ekranie odbiornika.',
+                    helpStep3: 'Na tym telefonie otwórz „Skaner” i skieruj aparat tak, aby oba ekrany były widoczne jednocześnie.',
+                    helpStep4: 'Aplikacja wykryje oba kody QR w jednej klatce i obliczy różnicę: <span class="font-mono text-emerald-400">Źródło</span> − <span class="font-mono text-amber-400">Odbiornik</span>.',
+                    timestampLabel: 'Znacznik czasu (ms)',
+                    refreshRateLabel: 'Częstotliwość',
+                    fpsSettingLabel: 'Częstotliwość odświeżania (FPS)',
+                    qrSizeTitle: 'Rozmiar kodu QR',
+                    fullscreen: 'Pełny ekran',
+                    exitFullscreen: 'Wyjdź',
+                    wakeActive: 'Ekran: aktywny',
+                    wakeAuto: 'Ekran: auto',
+                    wakeUnsupported: 'Nieobsługiwane',
+                    cameraLoading: 'Ładowanie kamer…',
+                    cameraNone: 'Nie znaleziono kamer',
+                    cameraFallbackName: (n) => `Kamera ${n}`,
+                    pause: 'Pauza',
+                    resume: 'Wznów',
+                    scanHint: (n) => `Skieruj aparat na oba ekrany (znaleziono: ${n}/2)`,
+                    errNoMedia: 'Przeglądarka nie obsługuje dostępu do kamery (wymagany HTTPS).',
+                    errCameraOpen: 'Nie udało się otworzyć kamery. Sprawdź uprawnienia przeglądarki.',
+                    retry: 'Spróbuj ponownie',
+                    currentLatency: 'Bieżące opóźnienie',
+                    unitMs: 'ms',
+                    filterMax: 'Filtr maks. (ms)',
+                    avg: 'Średnia',
+                    min: 'Min',
+                    max: 'Maks',
+                    median: 'Mediana',
+                    jitter: 'Jitter',
+                    samples: 'Pomiary',
+                    chartTitle: 'Historia (ostatnie 60 pomiarów)',
+                    chartAvg: 'Średnia',
+                    waitingData: 'Oczekiwanie na dane…',
+                    reset: 'Resetuj',
+                    exportCsv: 'Eksportuj CSV',
+                    foundOne: 'Znaleziono 1/2',
+                    source: 'Źródło',
+                    receiver: 'Odbiornik',
+                    msPill: (v) => `${v} ms`,
+                    msPillFiltered: (v) => `${v} ms (filtr)`,
+                    toastReset: 'Statystyki zresetowane',
+                    toastNoExport: 'Brak danych do eksportu',
+                    toastExported: (n) => `Wyeksportowano pomiarów: ${n}`,
+                    engineInit: 'Inicjalizacja…',
+                    engineNative: 'BarcodeDetector (HW)',
+                    engineJsQr: 'jsQR (Fallback)',
+                }
+            };
+
+            function detectLanguage() {
+                const candidates = (navigator.languages && navigator.languages.length)
+                    ? navigator.languages
+                    : [navigator.language || 'en'];
+                for (const lang of candidates) {
+                    const base = String(lang || '').toLowerCase().split('-')[0];
+                    if (base === 'ru' || base === 'uk' || base === 'pl' || base === 'en') {
+                        return base;
+                    }
+                }
+                return 'en';
+            }
+
+            const activeLang = detectLanguage();
+            const t = I18N[activeLang];
+            document.documentElement.lang = activeLang;
+            document.title = t.title;
+
+            // =====================================================================
+            // APP STATE & DOM REFERENCES
+            // =====================================================================
+            const TIMESTAMP_REGEX = /^\d{13}$/;
+            const MIN_FPS = 1;
+            const MAX_FPS = 100;
+            const DEFAULT_FPS = 30;
+
+            const state = {
+                activeMode: 'scanner', // Scanner first by default
+                // Generator
+                genRafId: null,
+                genFrameCount: 0,
+                genLastFpsTime: performance.now(),
+                genNextDueMs: NaN,
+                targetFps: DEFAULT_FPS,
+                lastMeasuredFps: 0,
+                qrSizePercent: 85,
+                isPseudoFullscreen: false,
+                wakeLock: null,
+                wakeLockEnabled: true,
+
+                // Scanner
+                stream: null,
+                selectedDeviceId: '',
+                isScanning: false,
+                isPaused: false,
+                scanRafId: null,
+                isDetectingFrame: false,
+                barcodeDetector: null,
+                useNativeDetector: false,
+                engineInitialized: false,
+                offscreenCanvas: document.createElement('canvas'),
+                offscreenCtx: null,
+
+                // Measurements
+                measurements: [],
+                lastPairSignature: ''
+            };
+
+            state.offscreenCtx = state.offscreenCanvas.getContext('2d', { willReadFrequently: true });
+
+            const dom = {
+                tabScanner: document.getElementById('tabScanner'),
+                tabGenerator: document.getElementById('tabGenerator'),
+                scannerSection: document.getElementById('scannerSection'),
+                generatorSection: document.getElementById('generatorSection'),
+                toggleHelpBtn: document.getElementById('toggleHelpBtn'),
+                helpPanel: document.getElementById('helpPanel'),
+                helpTitle: document.getElementById('helpTitle'),
+                helpStep1: document.getElementById('helpStep1'),
+                helpStep2: document.getElementById('helpStep2'),
+                helpStep3: document.getElementById('helpStep3'),
+                helpStep4: document.getElementById('helpStep4'),
+                toastContainer: document.getElementById('toastContainer'),
+                exitFullscreenPill: document.getElementById('exitFullscreenPill'),
+                fsTelemetry: document.getElementById('fsTelemetry'),
+                exitFullscreenPillText: document.getElementById('exitFullscreenPillText'),
+
+                // Generator
+                qrWrapper: document.getElementById('qrWrapper'),
+                qrCanvas: document.getElementById('qrCanvas'),
+                lblTimestamp: document.getElementById('lblTimestamp'),
+                lblRefreshRate: document.getElementById('lblRefreshRate'),
+                genTimestamp: document.getElementById('genTimestamp'),
+                genFps: document.getElementById('genFps'),
+                genTargetFpsSuffix: document.getElementById('genTargetFpsSuffix'),
+                fpsSettingLabel: document.getElementById('fpsSettingLabel'),
+                fpsDecBtn: document.getElementById('fpsDecBtn'),
+                fpsIncBtn: document.getElementById('fpsIncBtn'),
+                fpsInput: document.getElementById('fpsInput'),
+                fpsSlider: document.getElementById('fpsSlider'),
+                qrSizeTitle: document.getElementById('qrSizeTitle'),
+                qrSizeSlider: document.getElementById('qrSizeSlider'),
+                qrSizeLabel: document.getElementById('qrSizeLabel'),
+                fullscreenBtn: document.getElementById('fullscreenBtn'),
+                fullscreenBtnText: document.getElementById('fullscreenBtnText'),
+                wakeLockBtn: document.getElementById('wakeLockBtn'),
+                wakeLockDot: document.getElementById('wakeLockDot'),
+                wakeLockText: document.getElementById('wakeLockText'),
+
+                // Scanner
+                cameraSelect: document.getElementById('cameraSelect'),
+                engineBadge: document.getElementById('engineBadge'),
+                pauseScanBtn: document.getElementById('pauseScanBtn'),
+                cameraVideo: document.getElementById('cameraVideo'),
+                overlayCanvas: document.getElementById('overlayCanvas'),
+                scanHintOverlay: document.getElementById('scanHintOverlay'),
+                cameraErrorOverlay: document.getElementById('cameraErrorOverlay'),
+                cameraErrorText: document.getElementById('cameraErrorText'),
+                retryCameraBtn: document.getElementById('retryCameraBtn'),
+                currentLatencyLabel: document.getElementById('currentLatencyLabel'),
+                currentLatencyVal: document.getElementById('currentLatencyVal'),
+                unitMsLabel: document.getElementById('unitMsLabel'),
+                maxOutlierLabel: document.getElementById('maxOutlierLabel'),
+                maxOutlierInput: document.getElementById('maxOutlierInput'),
+
+                // Stats
+                lblAvg: document.getElementById('lblAvg'),
+                lblMin: document.getElementById('lblMin'),
+                lblMax: document.getElementById('lblMax'),
+                lblMedian: document.getElementById('lblMedian'),
+                lblJitter: document.getElementById('lblJitter'),
+                lblCount: document.getElementById('lblCount'),
+                statAvg: document.getElementById('statAvg'),
+                statMin: document.getElementById('statMin'),
+                statMax: document.getElementById('statMax'),
+                statP50: document.getElementById('statP50'),
+                statP95: document.getElementById('statP95'),
+                statP99: document.getElementById('statP99'),
+                statStd: document.getElementById('statStd'),
+                statCount: document.getElementById('statCount'),
+                chartTitle: document.getElementById('chartTitle'),
+                chartAvgLegend: document.getElementById('chartAvgLegend'),
+                chartCanvas: document.getElementById('chartCanvas'),
+                resetStatsBtn: document.getElementById('resetStatsBtn'),
+                exportCsvBtn: document.getElementById('exportCsvBtn')
+            };
+
+            const qrCtx = dom.qrCanvas.getContext('2d');
+            const overlayCtx = dom.overlayCanvas.getContext('2d');
+            const chartCtx = dom.chartCanvas.getContext('2d');
+
+            function applyTranslations() {
+                dom.toggleHelpBtn.textContent = t.helpBtn;
+                dom.tabScanner.textContent = t.tabScanner;
+                dom.tabGenerator.textContent = t.tabGenerator;
+                dom.helpTitle.textContent = t.helpTitle;
+                dom.helpStep1.textContent = t.helpStep1;
+                dom.helpStep2.textContent = t.helpStep2;
+                dom.helpStep3.textContent = t.helpStep3;
+                dom.helpStep4.innerHTML = t.helpStep4;
+
+                dom.lblTimestamp.textContent = t.timestampLabel;
+                dom.lblRefreshRate.textContent = t.refreshRateLabel;
+                dom.fpsSettingLabel.textContent = t.fpsSettingLabel;
+                dom.qrSizeTitle.textContent = t.qrSizeTitle;
+                dom.fullscreenBtnText.textContent = t.fullscreen;
+                dom.exitFullscreenPillText.textContent = t.exitFullscreen;
+                dom.wakeLockText.textContent = t.wakeAuto;
+
+                dom.cameraSelect.innerHTML = `<option value="">${t.cameraLoading}</option>`;
+                dom.engineBadge.textContent = t.engineInit;
+                dom.pauseScanBtn.textContent = t.pause;
+                dom.scanHintOverlay.textContent = t.scanHint(0);
+                dom.retryCameraBtn.textContent = t.retry;
+                dom.currentLatencyLabel.textContent = t.currentLatency;
+                dom.unitMsLabel.textContent = t.unitMs;
+                dom.maxOutlierLabel.textContent = t.filterMax;
+
+                dom.lblAvg.textContent = t.avg;
+                dom.lblMin.textContent = t.min;
+                dom.lblMax.textContent = t.max;
+                dom.lblMedian.textContent = t.median;
+                dom.lblJitter.textContent = t.jitter;
+                dom.lblCount.textContent = t.samples;
+                dom.chartTitle.textContent = t.chartTitle;
+                dom.chartAvgLegend.textContent = t.chartAvg;
+                dom.resetStatsBtn.textContent = t.reset;
+                dom.exportCsvBtn.textContent = t.exportCsv;
+            }
+
+            // =====================================================================
+            // TOASTS & WAKE LOCK
+            // =====================================================================
+            function showToast(message, type = 'info') {
+                const toast = document.createElement('div');
+                const colorClass = type === 'error'
+                    ? 'bg-rose-950/95 border-rose-500/50 text-rose-200'
+                    : 'bg-slate-800/95 border-emerald-500/40 text-slate-100';
+
+                toast.className = `px-4 py-2.5 rounded-xl border text-xs sm:text-sm font-medium shadow-lg text-center transition-opacity duration-300 ${colorClass}`;
+                toast.textContent = message;
+                dom.toastContainer.appendChild(toast);
+
+                setTimeout(() => {
+                    toast.classList.add('opacity-0');
+                    setTimeout(() => toast.remove(), 300);
+                }, 2600);
+            }
+
+            async function requestWakeLock() {
+                if (!('wakeLock' in navigator)) {
+                    updateWakeLockUI(false, t.wakeUnsupported);
+                    return;
+                }
+                if (!state.wakeLockEnabled) return;
+                try {
+                    state.wakeLock = await navigator.wakeLock.request('screen');
+                    updateWakeLockUI(true, t.wakeActive);
+                    state.wakeLock.addEventListener('release', () => {
+                        updateWakeLockUI(false, t.wakeAuto);
+                    });
+                } catch (_) {
+                    updateWakeLockUI(false, t.wakeAuto);
+                }
+            }
+
+            async function releaseWakeLock() {
+                if (state.wakeLock) {
+                    try { await state.wakeLock.release(); } catch (_) {}
+                    state.wakeLock = null;
+                }
+                updateWakeLockUI(false, t.wakeAuto);
+            }
+
+            function updateWakeLockUI(active, label) {
+                dom.wakeLockText.textContent = label;
+                dom.wakeLockDot.className = active
+                    ? 'w-2 h-2 shrink-0 rounded-full bg-emerald-400 shadow-[0_0_8px_#10b981]'
+                    : 'w-2 h-2 shrink-0 rounded-full bg-slate-500';
+            }
+
+            document.addEventListener('visibilitychange', () => {
+                if (document.visibilityState === 'visible') {
+                    if (state.wakeLockEnabled) requestWakeLock();
+                    if (state.activeMode === 'scanner' && state.stream) {
+                        dom.cameraVideo.play().catch(() => {});
+                    }
+                }
+            });
+
+            // =====================================================================
+            // MODE SWITCHING
+            // =====================================================================
+            function switchMode(mode) {
+                if (state.activeMode === mode) return;
+                if (isFullscreenActive()) exitQrFullscreen();
+                state.activeMode = mode;
+
+                const activeCls = 'py-2 px-3 rounded-lg text-xs sm:text-sm font-semibold transition-all bg-emerald-500 text-slate-950 shadow-sm';
+                const inactiveCls = 'py-2 px-3 rounded-lg text-xs sm:text-sm font-semibold transition-all text-slate-400 hover:text-slate-200';
+
+                if (mode === 'generator') {
+                    dom.tabGenerator.className = activeCls;
+                    dom.tabScanner.className = inactiveCls;
+                    dom.tabGenerator.setAttribute('aria-selected', 'true');
+                    dom.tabScanner.setAttribute('aria-selected', 'false');
+
+                    dom.generatorSection.classList.remove('hidden');
+                    dom.scannerSection.classList.add('hidden');
+
+                    stopScanner();
+                    startGenerator();
+                } else {
+                    dom.tabScanner.className = activeCls;
+                    dom.tabGenerator.className = inactiveCls;
+                    dom.tabScanner.setAttribute('aria-selected', 'true');
+                    dom.tabGenerator.setAttribute('aria-selected', 'false');
+
+                    dom.generatorSection.classList.add('hidden');
+                    dom.scannerSection.classList.remove('hidden');
+
+                    stopGenerator();
+                    startScanner();
+                    resizeChartCanvas();
+                    drawChart();
+                }
+            }
+
+            // =====================================================================
+            // QR GENERATOR WITH EXPLICIT 1..100 FPS PACING (DEFAULT 30)
+            // =====================================================================
+            function clampFps(v) {
+                const n = parseInt(v, 10);
+                if (Number.isNaN(n)) return DEFAULT_FPS;
+                return Math.max(MIN_FPS, Math.min(MAX_FPS, n));
+            }
+
+            function setTargetFps(fps, syncInput = true) {
+                const clamped = clampFps(fps);
+                state.targetFps = clamped;
+                state.genNextDueMs = NaN;
+                state.genFrameCount = 0;
+                state.genLastFpsTime = performance.now();
+                dom.fpsSlider.value = String(clamped);
+                if (syncInput) dom.fpsInput.value = String(clamped);
+                dom.genTargetFpsSuffix.textContent = `/ ${clamped} FPS`;
+            }
+
+            function isFullscreenActive() {
+                return Boolean(document.fullscreenElement || state.isPseudoFullscreen);
+            }
+
+            function updateQrCanvasSize() {
+                const fs = isFullscreenActive();
+                const maxSide = fs
+                    ? Math.min(window.innerWidth - 32, window.innerHeight - 108)
+                    : Math.min(window.innerWidth - 48, 420);
+                const pct = fs ? 100 : state.qrSizePercent;
+                const targetSize = Math.max(160, Math.floor(maxSide * (pct / 100)));
+                const totalModules = 29; // 21 + 4*2 quiet zone
+                const cellSize = Math.max(4, Math.floor(targetSize / totalModules));
+                const exactSize = cellSize * totalModules;
+
+                if (dom.qrCanvas.width !== exactSize || dom.qrCanvas.height !== exactSize) {
+                    dom.qrCanvas.width = exactSize;
+                    dom.qrCanvas.height = exactSize;
+                }
+            }
+
+            function shouldEmitQrFrame(nowMs) {
+                const intervalMs = 1000 / state.targetFps;
+                if (Number.isNaN(state.genNextDueMs)) {
+                    state.genNextDueMs = nowMs + intervalMs;
+                    return true;
+                }
+                const tolerance = Math.min(2.0, intervalMs * 0.25);
+                if (nowMs + tolerance >= state.genNextDueMs) {
+                    state.genNextDueMs += intervalMs;
+                    if (state.genNextDueMs <= nowMs) {
+                        state.genNextDueMs = nowMs + intervalMs;
+                    }
+                    return true;
+                }
+                return false;
+            }
+
+            function drawQrTimestamp(ts) {
+                const qr = qrcode(1, 'L');
+                qr.addData(ts, 'Numeric');
+                qr.make();
+
+                const moduleCount = qr.getModuleCount();
+                const quietZone = 4;
+                const totalModules = moduleCount + quietZone * 2;
+                const cellSize = Math.floor(dom.qrCanvas.width / totalModules);
+
+                qrCtx.fillStyle = '#ffffff';
+                qrCtx.fillRect(0, 0, dom.qrCanvas.width, dom.qrCanvas.height);
+
+                qrCtx.fillStyle = '#000000';
+                for (let row = 0; row < moduleCount; row++) {
+                    for (let col = 0; col < moduleCount; col++) {
+                        if (qr.isDark(row, col)) {
+                            qrCtx.fillRect(
+                                (col + quietZone) * cellSize,
+                                (row + quietZone) * cellSize,
+                                cellSize,
+                                cellSize
+                            );
+                        }
+                    }
+                }
+            }
+
+            function renderGeneratorFrame(now) {
+                if (state.activeMode !== 'generator') return;
+
+                try {
+                    if (shouldEmitQrFrame(now)) {
+                        const ts = Date.now().toString();
+                        dom.genTimestamp.textContent = ts;
+                        drawQrTimestamp(ts);
+                        state.genFrameCount++;
+                        if (isFullscreenActive()) {
+                            dom.fsTelemetry.textContent = `${ts} · ${state.lastMeasuredFps} FPS`;
+                        }
+                    }
+
+                    const elapsed = now - state.genLastFpsTime;
+                    if (elapsed >= 1000 || (elapsed >= 500 && state.genFrameCount >= 2)) {
+                        const fps = Math.round((state.genFrameCount * 1000) / elapsed);
+                        state.lastMeasuredFps = fps;
+                        dom.genFps.textContent = String(fps);
+                        state.genFrameCount = 0;
+                        state.genLastFpsTime = now;
+                    }
+                } catch (err) {
+                    console.error('QR render error:', err);
+                }
+
+                state.genRafId = requestAnimationFrame(renderGeneratorFrame);
+            }
+
+            function startGenerator() {
+                updateQrCanvasSize();
+                state.genNextDueMs = NaN;
+                state.genFrameCount = 0;
+                state.genLastFpsTime = performance.now();
+                if (!state.genRafId) {
+                    state.genRafId = requestAnimationFrame(renderGeneratorFrame);
+                }
+            }
+
+            function stopGenerator() {
+                if (state.genRafId) {
+                    cancelAnimationFrame(state.genRafId);
+                    state.genRafId = null;
+                }
+            }
+
+            async function enterQrFullscreen() {
+                if (dom.qrWrapper.requestFullscreen) {
+                    try {
+                        await dom.qrWrapper.requestFullscreen();
+                        dom.fullscreenBtnText.textContent = t.exitFullscreen;
+                        dom.exitFullscreenPill.classList.remove('hidden');
+                        updateQrCanvasSize();
+                        return;
+                    } catch (_) {
+                        // Fall through to mobile CSS fullscreen (iOS Safari)
+                    }
+                }
+                state.isPseudoFullscreen = true;
+                dom.qrWrapper.classList.add('pseudo-fullscreen');
+                dom.exitFullscreenPill.classList.remove('hidden');
+                dom.fullscreenBtnText.textContent = t.exitFullscreen;
+                updateQrCanvasSize();
+            }
+
+            async function exitQrFullscreen() {
+                if (document.fullscreenElement) {
+                    try { await document.exitFullscreen(); } catch (_) {}
+                }
+                state.isPseudoFullscreen = false;
+                dom.qrWrapper.classList.remove('pseudo-fullscreen');
+                dom.exitFullscreenPill.classList.add('hidden');
+                dom.fullscreenBtnText.textContent = t.fullscreen;
+                updateQrCanvasSize();
+            }
+
+            // =====================================================================
+            // SCANNER (BARCODEDETECTOR + JSQR FALLBACK, MOBILE-FRIENDLY CAMERA)
+            // =====================================================================
+            async function initDetectionEngine() {
+                if (state.engineInitialized) return;
+                state.engineInitialized = true;
+
+                if ('BarcodeDetector' in window) {
+                    try {
+                        const formats = await window.BarcodeDetector.getSupportedFormats();
+                        if (formats.includes('qr_code')) {
+                            state.barcodeDetector = new window.BarcodeDetector({ formats: ['qr_code'] });
+                            state.useNativeDetector = true;
+                            dom.engineBadge.textContent = t.engineNative;
+                            dom.engineBadge.className = 'text-[11px] font-mono px-2 py-1 rounded-md bg-emerald-500/15 text-emerald-400 border border-emerald-500/30';
+                            return;
+                        }
+                    } catch (_) {}
+                }
+
+                state.useNativeDetector = false;
+                dom.engineBadge.textContent = t.engineJsQr;
+                dom.engineBadge.className = 'text-[11px] font-mono px-2 py-1 rounded-md bg-amber-500/15 text-amber-400 border border-amber-500/30';
+            }
+
+            async function populateCameraList() {
+                try {
+                    const devices = await navigator.mediaDevices.enumerateDevices();
+                    const videoInputs = devices.filter(d => d.kind === 'videoinput');
+
+                    dom.cameraSelect.innerHTML = '';
+                    if (videoInputs.length === 0) {
+                        const opt = document.createElement('option');
+                        opt.value = '';
+                        opt.textContent = t.cameraNone;
+                        dom.cameraSelect.appendChild(opt);
+                        return;
+                    }
+
+                    videoInputs.forEach((device, idx) => {
+                        const opt = document.createElement('option');
+                        opt.value = device.deviceId;
+                        opt.textContent = device.label || t.cameraFallbackName(idx + 1);
+                        if (device.deviceId === state.selectedDeviceId) {
+                            opt.selected = true;
+                        }
+                        dom.cameraSelect.appendChild(opt);
+                    });
+                } catch (_) {}
+            }
+
+            async function openCameraWithFallback() {
+                const baseSelector = state.selectedDeviceId
+                    ? { deviceId: { exact: state.selectedDeviceId } }
+                    : { facingMode: { ideal: 'environment' } };
+
+                const attempts = [
+                    { ...baseSelector, width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 60 } },
+                    { ...baseSelector, width: { ideal: 1280 }, height: { ideal: 720 } },
+                    state.selectedDeviceId ? { deviceId: { ideal: state.selectedDeviceId } } : { facingMode: 'environment' },
+                    true
+                ];
+
+                let lastError = null;
+                for (const videoConstraints of attempts) {
+                    try {
+                        return await navigator.mediaDevices.getUserMedia({ video: videoConstraints, audio: false });
+                    } catch (err) {
+                        lastError = err;
+                        if (err && (err.name === 'NotAllowedError' || err.name === 'SecurityError')) {
+                            throw err;
+                        }
+                    }
+                }
+                throw lastError;
+            }
+
+            async function startScanner() {
+                dom.cameraErrorOverlay.classList.add('hidden');
+                state.isPaused = false;
+                dom.pauseScanBtn.textContent = t.pause;
+                dom.pauseScanBtn.className = 'px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold text-slate-100 transition active:scale-95';
+
+                await initDetectionEngine();
+
+                if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+                    showCameraError(t.errNoMedia);
+                    return;
+                }
+
+                stopCameraStream();
+
+                try {
+                    state.stream = await openCameraWithFallback();
+                    dom.cameraVideo.srcObject = state.stream;
+                    await dom.cameraVideo.play();
+
+                    const track = state.stream.getVideoTracks()[0];
+                    if (track) {
+                        const settings = track.getSettings();
+                        if (settings.deviceId) {
+                            state.selectedDeviceId = settings.deviceId;
+                        }
+                    }
+                    await populateCameraList();
+
+                    state.isScanning = true;
+                    state.scanRafId = requestAnimationFrame(scanLoop);
+                } catch (err) {
+                    console.error('Camera start failed:', err);
+                    showCameraError(t.errCameraOpen);
+                }
+            }
+
+            function showCameraError(msg) {
+                dom.cameraErrorText.textContent = msg;
+                dom.cameraErrorOverlay.classList.remove('hidden');
+            }
+
+            function stopCameraStream() {
+                if (state.stream) {
+                    state.stream.getTracks().forEach(track => track.stop());
+                    state.stream = null;
+                }
+                dom.cameraVideo.srcObject = null;
+            }
+
+            function stopScanner() {
+                state.isScanning = false;
+                if (state.scanRafId) {
+                    cancelAnimationFrame(state.scanRafId);
+                    state.scanRafId = null;
+                }
+                stopCameraStream();
+                overlayCtx.clearRect(0, 0, dom.overlayCanvas.width, dom.overlayCanvas.height);
+            }
+
+            function detectWithJsQR(video) {
+                const vw = video.videoWidth;
+                const vh = video.videoHeight;
+                if (!vw || !vh) return [];
+
+                const scale = Math.min(1, 640 / vw);
+                const w = Math.floor(vw * scale);
+                const h = Math.floor(vh * scale);
+
+                if (state.offscreenCanvas.width !== w || state.offscreenCanvas.height !== h) {
+                    state.offscreenCanvas.width = w;
+                    state.offscreenCanvas.height = h;
+                }
+
+                const ctx = state.offscreenCtx;
+                ctx.drawImage(video, 0, 0, w, h);
+
+                const results = [];
+                const imageData1 = ctx.getImageData(0, 0, w, h);
+                const qr1 = window.jsQR(imageData1.data, w, h, { inversionAttempts: 'dontInvert' });
+
+                if (qr1) {
+                    results.push(convertJsQrToUnified(qr1, scale));
+                    const loc = qr1.location;
+                    const xs = [loc.topLeftCorner.x, loc.topRightCorner.x, loc.bottomRightCorner.x, loc.bottomLeftCorner.x];
+                    const ys = [loc.topLeftCorner.y, loc.topRightCorner.y, loc.bottomRightCorner.y, loc.bottomLeftCorner.y];
+                    const pad = 8;
+                    const minX = Math.max(0, Math.min(...xs) - pad);
+                    const minY = Math.max(0, Math.min(...ys) - pad);
+                    const maxX = Math.min(w, Math.max(...xs) + pad);
+                    const maxY = Math.min(h, Math.max(...ys) + pad);
+
+                    ctx.fillStyle = '#ffffff';
+                    ctx.fillRect(minX, minY, maxX - minX, maxY - minY);
+
+                    const imageData2 = ctx.getImageData(0, 0, w, h);
+                    const qr2 = window.jsQR(imageData2.data, w, h, { inversionAttempts: 'dontInvert' });
+                    if (qr2) {
+                        results.push(convertJsQrToUnified(qr2, scale));
+                    }
+                }
+                return results;
+            }
+
+            function convertJsQrToUnified(qr, scale) {
+                const inv = 1 / scale;
+                const loc = qr.location;
+                return {
+                    rawValue: qr.data,
+                    cornerPoints: [
+                        { x: loc.topLeftCorner.x * inv, y: loc.topLeftCorner.y * inv },
+                        { x: loc.topRightCorner.x * inv, y: loc.topRightCorner.y * inv },
+                        { x: loc.bottomRightCorner.x * inv, y: loc.bottomRightCorner.y * inv },
+                        { x: loc.bottomLeftCorner.x * inv, y: loc.bottomLeftCorner.y * inv }
+                    ]
+                };
+            }
+
+            async function scanLoop() {
+                if (!state.isScanning) return;
+
+                if (!state.isPaused && !state.isDetectingFrame && dom.cameraVideo.readyState >= 2) {
+                    state.isDetectingFrame = true;
+                    try {
+                        let barcodes = [];
+                        if (state.useNativeDetector && state.barcodeDetector) {
+                            barcodes = await state.barcodeDetector.detect(dom.cameraVideo);
+                        } else if (typeof window.jsQR === 'function') {
+                            barcodes = detectWithJsQR(dom.cameraVideo);
+                        }
+                        processDetectedBarcodes(barcodes);
+                    } catch (_) {
+                    } finally {
+                        state.isDetectingFrame = false;
+                    }
+                }
+
+                state.scanRafId = requestAnimationFrame(scanLoop);
+            }
+
+            function processDetectedBarcodes(barcodes) {
+                const video = dom.cameraVideo;
+                const vw = video.videoWidth;
+                const vh = video.videoHeight;
+                if (!vw || !vh) return;
+
+                const rect = video.getBoundingClientRect();
+                const cw = Math.round(rect.width);
+                const ch = Math.round(rect.height);
+                if (dom.overlayCanvas.width !== cw || dom.overlayCanvas.height !== ch) {
+                    dom.overlayCanvas.width = cw;
+                    dom.overlayCanvas.height = ch;
+                }
+
+                overlayCtx.clearRect(0, 0, cw, ch);
+
+                const videoRatio = vw / vh;
+                const canvasRatio = cw / ch;
+                let scale, offsetX = 0, offsetY = 0;
+                if (canvasRatio > videoRatio) {
+                    scale = cw / vw;
+                    offsetY = (ch - vh * scale) / 2;
+                } else {
+                    scale = ch / vh;
+                    offsetX = (cw - vw * scale) / 2;
+                }
+
+                const mapPoint = (pt) => ({
+                    x: pt.x * scale + offsetX,
+                    y: pt.y * scale + offsetY
+                });
+
+                const validCodes = [];
+                for (const b of barcodes) {
+                    const val = (b.rawValue || '').trim();
+                    if (TIMESTAMP_REGEX.test(val) && b.cornerPoints && b.cornerPoints.length >= 4) {
+                        const pts = b.cornerPoints.map(mapPoint);
+                        const cx = pts.reduce((s, p) => s + p.x, 0) / pts.length;
+                        const cy = pts.reduce((s, p) => s + p.y, 0) / pts.length;
+                        validCodes.push({ ts: parseInt(val, 10), raw: val, pts, center: { x: cx, y: cy } });
+                    }
+                }
+
+                if (validCodes.length < 2) {
+                    dom.scanHintOverlay.classList.remove('hidden');
+                    dom.scanHintOverlay.textContent = t.scanHint(validCodes.length);
+                    if (validCodes.length === 1) {
+                        drawQrBox(validCodes[0].pts, '#38bdf8', t.foundOne);
+                    }
+                    return;
+                }
+
+                dom.scanHintOverlay.classList.add('hidden');
+                validCodes.sort((a, b) => b.ts - a.ts);
+                const sourceQr = validCodes[0];
+                const displayQr = validCodes[validCodes.length - 1];
+
+                const latency = sourceQr.ts - displayQr.ts;
+                const maxAllowed = parseInt(dom.maxOutlierInput.value, 10) || 5000;
+                const isValid = latency >= 0 && latency <= maxAllowed;
+
+                drawQrBox(sourceQr.pts, '#10b981', t.source);
+                drawQrBox(displayQr.pts, '#f59e0b', t.receiver);
+                drawConnectionLine(sourceQr.center, displayQr.center, latency, isValid);
+
+                if (isValid) {
+                    const pairSig = `${sourceQr.ts}_${displayQr.ts}`;
+                    if (pairSig !== state.lastPairSignature) {
+                        state.lastPairSignature = pairSig;
+                        recordMeasurement(sourceQr.ts, displayQr.ts, latency);
+                    }
+                }
+            }
+
+            function drawQrBox(pts, color, label) {
+                overlayCtx.save();
+                overlayCtx.strokeStyle = color;
+                overlayCtx.lineWidth = 3;
+                overlayCtx.lineJoin = 'round';
+
+                overlayCtx.beginPath();
+                overlayCtx.moveTo(pts[0].x, pts[0].y);
+                for (let i = 1; i < pts.length; i++) overlayCtx.lineTo(pts[i].x, pts[i].y);
+                overlayCtx.closePath();
+                overlayCtx.stroke();
+
+                overlayCtx.fillStyle = color + '22';
+                overlayCtx.fill();
+
+                const topX = Math.max(4, pts[0].x);
+                const topY = Math.max(22, pts[0].y - 8);
+                overlayCtx.font = '600 12px Inter, sans-serif';
+                const textW = overlayCtx.measureText(label).width;
+                overlayCtx.fillStyle = color;
+                roundRect(overlayCtx, topX, topY - 16, textW + 12, 20, 6);
+                overlayCtx.fill();
+
+                overlayCtx.fillStyle = '#0f172a';
+                overlayCtx.fillText(label, topX + 6, topY - 2);
+                overlayCtx.restore();
+            }
+
+            function drawConnectionLine(p1, p2, latency, isValid) {
+                overlayCtx.save();
+                overlayCtx.strokeStyle = isValid ? '#f8fafc' : '#fb7185';
+                overlayCtx.lineWidth = 2;
+                overlayCtx.setLineDash([6, 5]);
+                overlayCtx.beginPath();
+                overlayCtx.moveTo(p1.x, p1.y);
+                overlayCtx.lineTo(p2.x, p2.y);
+                overlayCtx.stroke();
+                overlayCtx.setLineDash([]);
+
+                const midX = (p1.x + p2.x) / 2;
+                const midY = (p1.y + p2.y) / 2;
+                const text = isValid ? t.msPill(latency) : t.msPillFiltered(latency);
+
+                overlayCtx.font = '700 14px "JetBrains Mono", monospace';
+                const textW = overlayCtx.measureText(text).width;
+                const pillW = textW + 20;
+                const pillH = 28;
+
+                overlayCtx.fillStyle = isValid ? 'rgba(15, 23, 42, 0.92)' : 'rgba(136, 19, 55, 0.92)';
+                overlayCtx.strokeStyle = isValid ? '#10b981' : '#fb7185';
+                overlayCtx.lineWidth = 2;
+                roundRect(overlayCtx, midX - pillW / 2, midY - pillH / 2, pillW, pillH, 14);
+                overlayCtx.fill();
+                overlayCtx.stroke();
+
+                overlayCtx.fillStyle = isValid ? '#10b981' : '#fecdd3';
+                overlayCtx.textAlign = 'center';
+                overlayCtx.textBaseline = 'middle';
+                overlayCtx.fillText(text, midX, midY + 1);
+                overlayCtx.restore();
+            }
+
+            function roundRect(ctx, x, y, w, h, r) {
+                ctx.beginPath();
+                ctx.moveTo(x + r, y);
+                ctx.arcTo(x + w, y, x + w, y + h, r);
+                ctx.arcTo(x + w, y + h, x, y + h, r);
+                ctx.arcTo(x, y + h, x, y, r);
+                ctx.arcTo(x, y, x + w, y, r);
+                ctx.closePath();
+            }
+
+            // =====================================================================
+            // STATISTICS, CHART & CSV EXPORT
+            // =====================================================================
+            function recordMeasurement(sourceMs, displayMs, latencyMs) {
+                state.measurements.push({
+                    index: state.measurements.length + 1,
+                    timestampIso: new Date().toISOString(),
+                    sourceMs,
+                    displayMs,
+                    latencyMs
+                });
+                dom.currentLatencyVal.textContent = String(latencyMs);
+                updateStatisticsUI();
+                drawChart();
+            }
+
+            function percentile(sortedArr, p) {
+                if (sortedArr.length === 0) return 0;
+                const idx = Math.ceil((p / 100) * sortedArr.length) - 1;
+                return sortedArr[Math.max(0, Math.min(sortedArr.length - 1, idx))];
+            }
+
+            function updateStatisticsUI() {
+                const count = state.measurements.length;
+                dom.statCount.textContent = String(count);
+
+                if (count === 0) {
+                    dom.currentLatencyVal.textContent = '---';
+                    dom.statAvg.textContent = '—';
+                    dom.statMin.textContent = '—';
+                    dom.statMax.textContent = '—';
+                    dom.statP50.textContent = '—';
+                    dom.statP95.textContent = '—';
+                    dom.statP99.textContent = '—';
+                    dom.statStd.textContent = '—';
+                    return;
+                }
+
+                const values = state.measurements.map(m => m.latencyMs);
+                const sorted = [...values].sort((a, b) => a - b);
+                const avg = values.reduce((a, b) => a + b, 0) / count;
+                const variance = values.reduce((acc, v) => acc + Math.pow(v - avg, 2), 0) / count;
+
+                dom.statAvg.textContent = avg.toFixed(1);
+                dom.statMin.textContent = String(sorted[0]);
+                dom.statMax.textContent = String(sorted[count - 1]);
+                dom.statP50.textContent = String(percentile(sorted, 50));
+                dom.statP95.textContent = String(percentile(sorted, 95));
+                dom.statP99.textContent = String(percentile(sorted, 99));
+                dom.statStd.textContent = `±${Math.sqrt(variance).toFixed(1)}`;
+            }
+
+            function resizeChartCanvas() {
+                const rect = dom.chartCanvas.parentElement.getBoundingClientRect();
+                const dpr = window.devicePixelRatio || 1;
+                dom.chartCanvas.width = Math.max(100, Math.floor(rect.width * dpr));
+                dom.chartCanvas.height = Math.max(60, Math.floor(rect.height * dpr));
+                chartCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+            }
+
+            function drawChart() {
+                const rect = dom.chartCanvas.parentElement.getBoundingClientRect();
+                const w = rect.width;
+                const h = rect.height;
+                chartCtx.clearRect(0, 0, w, h);
+
+                const recent = state.measurements.slice(-60).map(m => m.latencyMs);
+                if (recent.length === 0) {
+                    chartCtx.fillStyle = '#475569';
+                    chartCtx.font = '12px Inter, sans-serif';
+                    chartCtx.textAlign = 'center';
+                    chartCtx.textBaseline = 'middle';
+                    chartCtx.fillText(t.waitingData, w / 2, h / 2);
+                    return;
+                }
+
+                const maxVal = Math.max(...recent, 10);
+                const minVal = Math.min(...recent, 0);
+                const range = Math.max(1, maxVal - minVal);
+                const avg = recent.reduce((a, b) => a + b, 0) / recent.length;
+
+                const padTop = 8;
+                const padBottom = 4;
+                const drawH = h - padTop - padBottom;
+                const barSlot = w / 60;
+                const barW = Math.max(2, barSlot - 1.5);
+
+                recent.forEach((val, idx) => {
+                    const norm = (val - minVal) / range;
+                    const barH = Math.max(3, norm * drawH);
+                    const x = (60 - recent.length + idx) * barSlot;
+                    const y = h - padBottom - barH;
+                    chartCtx.fillStyle = val > avg * 1.25 ? '#f59e0b' : '#38bdf8';
+                    chartCtx.fillRect(x, y, barW, barH);
+                });
+
+                const avgNorm = (avg - minVal) / range;
+                const avgY = h - padBottom - avgNorm * drawH;
+                chartCtx.save();
+                chartCtx.strokeStyle = '#10b981';
+                chartCtx.lineWidth = 1.5;
+                chartCtx.setLineDash([4, 3]);
+                chartCtx.beginPath();
+                chartCtx.moveTo(0, avgY);
+                chartCtx.lineTo(w, avgY);
+                chartCtx.stroke();
+                chartCtx.restore();
+            }
+
+            async function exportToCsv() {
+                if (state.measurements.length === 0) {
+                    showToast(t.toastNoExport, 'error');
+                    return;
+                }
+
+                const header = 'index,timestamp_iso,source_ms,display_ms,latency_ms';
+                const rows = state.measurements.map(m =>
+                    `${m.index},${m.timestampIso},${m.sourceMs},${m.displayMs},${m.latencyMs}`
+                );
+                const csvContent = [header, ...rows].join('\n');
+                const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+
+                // Use Web Share API with file support on mobile browsers when available
+                try {
+                    const file = new File([blob], 'latency_measurements.csv', { type: 'text/csv' });
+                    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+                        await navigator.share({ files: [file], title: 'QR Latency Meter CSV' });
+                        showToast(t.toastExported(state.measurements.length));
+                        return;
+                    }
+                } catch (err) {
+                    if (err && err.name === 'AbortError') return;
+                }
+
+                const url = URL.createObjectURL(blob);
+                const link = document.createElement('a');
+                link.href = url;
+                link.download = 'latency_measurements.csv';
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+                setTimeout(() => URL.revokeObjectURL(url), 1000);
+
+                showToast(t.toastExported(state.measurements.length));
+            }
+
+            // =====================================================================
+            // UI EVENTS
+            // =====================================================================
+            dom.tabScanner.addEventListener('click', () => switchMode('scanner'));
+            dom.tabGenerator.addEventListener('click', () => switchMode('generator'));
+
+            dom.toggleHelpBtn.addEventListener('click', () => {
+                dom.helpPanel.classList.toggle('hidden');
+            });
+
+            dom.fpsSlider.addEventListener('input', (e) => setTargetFps(e.target.value, true));
+            dom.fpsDecBtn.addEventListener('click', () => setTargetFps(state.targetFps - 1, true));
+            dom.fpsIncBtn.addEventListener('click', () => setTargetFps(state.targetFps + 1, true));
+            dom.fpsInput.addEventListener('input', (e) => {
+                const raw = e.target.value.trim();
+                if (raw === '') return;
+                const parsed = parseInt(raw, 10);
+                if (!Number.isNaN(parsed)) {
+                    setTargetFps(parsed, parsed > MAX_FPS);
+                }
+            });
+            dom.fpsInput.addEventListener('blur', () => {
+                dom.fpsInput.value = String(state.targetFps);
+            });
+
+            dom.qrSizeSlider.addEventListener('input', (e) => {
+                state.qrSizePercent = parseInt(e.target.value, 10);
+                dom.qrSizeLabel.textContent = `${state.qrSizePercent}%`;
+                updateQrCanvasSize();
+            });
+
+            dom.fullscreenBtn.addEventListener('click', () => {
+                if (isFullscreenActive()) exitQrFullscreen();
+                else enterQrFullscreen();
+            });
+
+            dom.exitFullscreenPill.addEventListener('click', exitQrFullscreen);
+            dom.qrWrapper.addEventListener('click', () => {
+                if (isFullscreenActive()) exitQrFullscreen();
+            });
+
+            document.addEventListener('fullscreenchange', () => {
+                const active = isFullscreenActive();
+                dom.fullscreenBtnText.textContent = active ? t.exitFullscreen : t.fullscreen;
+                dom.exitFullscreenPill.classList.toggle('hidden', !active);
+                updateQrCanvasSize();
+            });
+
+            document.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape' && isFullscreenActive()) exitQrFullscreen();
+            });
+
+            dom.wakeLockBtn.addEventListener('click', async () => {
+                state.wakeLockEnabled = !state.wakeLockEnabled;
+                if (state.wakeLockEnabled) await requestWakeLock();
+                else await releaseWakeLock();
+            });
+
+            dom.cameraSelect.addEventListener('change', (e) => {
+                state.selectedDeviceId = e.target.value;
+                if (state.activeMode === 'scanner') startScanner();
+            });
+
+            dom.pauseScanBtn.addEventListener('click', () => {
+                state.isPaused = !state.isPaused;
+                dom.pauseScanBtn.textContent = state.isPaused ? t.resume : t.pause;
+                dom.pauseScanBtn.className = state.isPaused
+                    ? 'px-3 py-1.5 rounded-lg bg-amber-500 text-slate-950 text-xs font-bold transition active:scale-95'
+                    : 'px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold text-slate-100 transition active:scale-95';
+            });
+
+            dom.retryCameraBtn.addEventListener('click', () => startScanner());
+
+            dom.resetStatsBtn.addEventListener('click', () => {
+                state.measurements = [];
+                state.lastPairSignature = '';
+                updateStatisticsUI();
+                drawChart();
+                showToast(t.toastReset);
+            });
+
+            dom.exportCsvBtn.addEventListener('click', exportToCsv);
+
+            window.addEventListener('resize', () => {
+                if (state.activeMode === 'generator') {
+                    updateQrCanvasSize();
+                } else {
+                    resizeChartCanvas();
+                    drawChart();
+                }
+            });
+
+            // =====================================================================
+            // INITIALIZATION
+            // =====================================================================
+            window.addEventListener('load', () => {
+                applyTranslations();
+                setTargetFps(DEFAULT_FPS, true);
+                requestWakeLock();
+                resizeChartCanvas();
+                drawChart();
+                startScanner();
+            });
+        })();
+    </script>
+</body>
+</html>
