@@ -100,15 +100,19 @@
                 </button>
             </div>
 
-            <!-- Mode tabs: Scanner first (default), QR Generator second -->
-            <nav class="grid grid-cols-2 gap-1.5 bg-slate-900/90 p-1 rounded-xl border border-slate-800" role="tablist">
+            <!-- Mode tabs: Scanner first (default), QR Generator second, History third -->
+            <nav class="grid grid-cols-3 gap-1.5 bg-slate-900/90 p-1 rounded-xl border border-slate-800" role="tablist">
                 <button id="tabScanner" type="button" role="tab" aria-selected="true"
-                    class="py-2 px-3 rounded-lg text-xs sm:text-sm font-semibold transition-all bg-emerald-500 text-slate-950 shadow-sm">
+                    class="py-2 px-2 rounded-lg text-xs sm:text-sm font-semibold transition-all bg-emerald-500 text-slate-950 shadow-sm truncate">
                     Scanner
                 </button>
                 <button id="tabGenerator" type="button" role="tab" aria-selected="false"
-                    class="py-2 px-3 rounded-lg text-xs sm:text-sm font-semibold transition-all text-slate-400 hover:text-slate-200">
+                    class="py-2 px-2 rounded-lg text-xs sm:text-sm font-semibold transition-all text-slate-400 hover:text-slate-200 truncate">
                     QR Generator
+                </button>
+                <button id="tabHistory" type="button" role="tab" aria-selected="false"
+                    class="py-2 px-2 rounded-lg text-xs sm:text-sm font-semibold transition-all text-slate-400 hover:text-slate-200 truncate">
+                    History
                 </button>
             </nav>
         </div>
@@ -246,13 +250,16 @@
                 </div>
             </div>
 
-            <!-- Reset & Export CSV buttons -->
-            <div class="grid grid-cols-2 gap-2.5 pb-4">
+            <!-- Reset, Save & Export CSV buttons -->
+            <div class="grid grid-cols-3 gap-2 pb-4">
                 <button id="resetStatsBtn" type="button"
-                    class="py-2.5 px-4 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs sm:text-sm font-semibold text-slate-200 transition active:scale-[0.98]">
+                    class="py-2.5 px-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs sm:text-sm font-semibold text-slate-200 transition active:scale-[0.98] truncate">
+                </button>
+                <button id="saveSessionBtn" type="button"
+                    class="py-2.5 px-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-sky-400/60 text-xs sm:text-sm font-semibold text-sky-400 transition active:scale-[0.98] truncate">
                 </button>
                 <button id="exportCsvBtn" type="button"
-                    class="py-2.5 px-4 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs sm:text-sm font-bold transition active:scale-[0.98]">
+                    class="py-2.5 px-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs sm:text-sm font-bold transition active:scale-[0.98] truncate">
                 </button>
             </div>
         </section>
@@ -329,6 +336,112 @@
                 </div>
             </div>
         </section>
+
+        <!-- ========================================================= -->
+        <!-- MODE 3: HISTORY & CSV READER                              -->
+        <!-- ========================================================= -->
+        <section id="historySection" class="hidden flex flex-col gap-3 pb-6">
+            <input id="importCsvInput" type="file" accept=".csv,text/csv,text/plain" class="hidden">
+
+            <!-- Session list view -->
+            <div id="historyListView" class="flex flex-col gap-3">
+                <div class="flex items-center justify-between gap-2">
+                    <h2 id="historyTitle" class="text-sm sm:text-base font-bold text-slate-100 truncate"></h2>
+                    <button id="importCsvBtn" type="button"
+                        class="shrink-0 py-2 px-3.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-bold transition active:scale-95">
+                    </button>
+                </div>
+
+                <div id="historyEmptyState" class="hidden bg-cardbg rounded-2xl p-6 border border-slate-800 text-center space-y-2">
+                    <p id="historyEmptyTitle" class="text-sm font-semibold text-slate-200"></p>
+                    <p id="historyEmptyHint" class="text-xs text-slate-400 leading-relaxed"></p>
+                </div>
+
+                <div id="historyListContainer" class="flex flex-col gap-2.5"></div>
+            </div>
+
+            <!-- Session detail viewer -->
+            <div id="historyDetailView" class="hidden flex flex-col gap-3">
+                <div class="bg-cardbg rounded-xl p-2.5 border border-slate-800 flex items-center gap-2">
+                    <button id="historyBackBtn" type="button"
+                        class="shrink-0 px-2.5 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700 text-xs font-semibold text-slate-200 transition active:scale-95">
+                    </button>
+                    <div class="min-w-0 flex-1">
+                        <div id="detailSessionName" class="text-xs sm:text-sm font-bold text-slate-100 truncate"></div>
+                        <div id="detailSessionMeta" class="font-mono text-[11px] text-slate-400 truncate"></div>
+                    </div>
+                    <button id="detailExportCsvBtn" type="button"
+                        class="shrink-0 px-2.5 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-bold transition active:scale-95">
+                    </button>
+                    <button id="detailDeleteBtn" type="button"
+                        class="shrink-0 px-2.5 py-1.5 rounded-lg bg-slate-900 hover:bg-rose-950 border border-rose-500/40 text-rose-400 text-xs font-semibold transition active:scale-95">
+                    </button>
+                </div>
+
+                <!-- Detail 4x2 statistics grid -->
+                <div class="grid grid-cols-4 gap-2">
+                    <div class="bg-cardbg rounded-xl p-2.5 border border-slate-800">
+                        <div id="hLblAvg" class="text-[10px] text-slate-400 uppercase truncate"></div>
+                        <div id="hStatAvg" class="font-mono text-sm sm:text-base font-bold text-slate-100 tabular-nums mt-0.5">—</div>
+                    </div>
+                    <div class="bg-cardbg rounded-xl p-2.5 border border-slate-800">
+                        <div id="hLblMin" class="text-[10px] text-slate-400 uppercase truncate"></div>
+                        <div id="hStatMin" class="font-mono text-sm sm:text-base font-bold text-emerald-400 tabular-nums mt-0.5">—</div>
+                    </div>
+                    <div class="bg-cardbg rounded-xl p-2.5 border border-slate-800">
+                        <div id="hLblMax" class="text-[10px] text-slate-400 uppercase truncate"></div>
+                        <div id="hStatMax" class="font-mono text-sm sm:text-base font-bold text-amber-400 tabular-nums mt-0.5">—</div>
+                    </div>
+                    <div class="bg-cardbg rounded-xl p-2.5 border border-slate-800">
+                        <div id="hLblMedian" class="text-[10px] text-slate-400 uppercase truncate"></div>
+                        <div id="hStatP50" class="font-mono text-sm sm:text-base font-bold text-slate-100 tabular-nums mt-0.5">—</div>
+                    </div>
+                    <div class="bg-cardbg rounded-xl p-2.5 border border-slate-800">
+                        <div class="text-[10px] text-slate-400 uppercase">p95</div>
+                        <div id="hStatP95" class="font-mono text-sm sm:text-base font-bold text-slate-200 tabular-nums mt-0.5">—</div>
+                    </div>
+                    <div class="bg-cardbg rounded-xl p-2.5 border border-slate-800">
+                        <div class="text-[10px] text-slate-400 uppercase">p99</div>
+                        <div id="hStatP99" class="font-mono text-sm sm:text-base font-bold text-slate-200 tabular-nums mt-0.5">—</div>
+                    </div>
+                    <div class="bg-cardbg rounded-xl p-2.5 border border-slate-800">
+                        <div id="hLblJitter" class="text-[10px] text-slate-400 uppercase truncate"></div>
+                        <div id="hStatStd" class="font-mono text-sm sm:text-base font-bold text-slate-200 tabular-nums mt-0.5">—</div>
+                    </div>
+                    <div class="bg-cardbg rounded-xl p-2.5 border border-slate-800">
+                        <div id="hLblCount" class="text-[10px] text-slate-400 uppercase truncate"></div>
+                        <div id="hStatCount" class="font-mono text-sm sm:text-base font-bold text-slate-100 tabular-nums mt-0.5">0</div>
+                    </div>
+                </div>
+
+                <!-- Full session chart -->
+                <div class="bg-cardbg rounded-xl p-3 border border-slate-800">
+                    <div class="flex items-center justify-between mb-1.5 gap-2">
+                        <span id="historyChartTitle" class="text-[11px] uppercase tracking-wider text-slate-400 font-semibold truncate"></span>
+                        <span class="text-[11px] text-emerald-400 font-mono flex items-center gap-1 shrink-0">
+                            <span class="inline-block w-2.5 h-0.5 bg-emerald-400"></span>
+                            <span id="historyChartAvgLegend"></span>
+                        </span>
+                    </div>
+                    <div class="w-full h-28 relative">
+                        <canvas id="historyChartCanvas" class="w-full h-full block"></canvas>
+                    </div>
+                </div>
+
+                <!-- Measurement log table -->
+                <div class="bg-cardbg rounded-xl border border-slate-800 overflow-hidden">
+                    <div class="px-3 py-2 border-b border-slate-800">
+                        <div id="historyRowsTitle" class="text-[10px] uppercase tracking-wider text-slate-400 font-semibold"></div>
+                        <div class="grid grid-cols-[44px_1fr_84px] text-[11px] font-semibold text-slate-400 mt-1.5">
+                            <span id="colIndex">#</span>
+                            <span id="colTime">Time</span>
+                            <span id="colLatency" class="text-right">Latency</span>
+                        </div>
+                    </div>
+                    <div id="historyRowsBody" class="max-h-80 overflow-y-auto divide-y divide-slate-800/80 bg-slate-900/70 font-mono text-xs tabular-nums"></div>
+                </div>
+            </div>
+        </section>
     </main>
 
     <script>
@@ -344,6 +457,7 @@
                     helpBtn: 'How to use?',
                     tabScanner: 'Scanner',
                     tabGenerator: 'QR Generator',
+                    tabHistory: 'History',
                     helpTitle: 'How to measure end-to-end latency (no clock sync):',
                     helpStep1: 'Open the "QR Generator" tab on the source screen (another phone, tablet, or PC).',
                     helpStep2: 'Point the camera under test at this QR code so its video appears on the receiver screen.',
@@ -380,7 +494,21 @@
                     chartAvg: 'Average',
                     waitingData: 'Waiting for data…',
                     reset: 'Reset',
+                    save: 'Save',
                     exportCsv: 'Export CSV',
+                    historyTitle: 'Saved measurements',
+                    importCsv: 'Open CSV',
+                    historyEmptyTitle: 'No saved sessions yet',
+                    historyEmptyHint: 'Tap "Save" in the Scanner tab to store a measurement session, or tap "Open CSV" to inspect an exported CSV file.',
+                    sourceRecorded: 'Saved',
+                    sourceCsv: 'CSV',
+                    back: '← Back',
+                    deleteBtn: 'Delete',
+                    sessionChartTitle: (n) => `All measurements (${n})`,
+                    sessionRowsTitle: 'Measurement log',
+                    colIndex: '#',
+                    colTime: 'Time',
+                    colLatency: 'Latency',
                     foundOne: 'Found 1/2',
                     source: 'Source',
                     receiver: 'Receiver',
@@ -388,6 +516,12 @@
                     msPillFiltered: (v) => `${v} ms (filter)`,
                     toastReset: 'Statistics reset',
                     toastNoExport: 'No data to export',
+                    toastNoSave: 'No data to save',
+                    toastSaved: (n) => `Saved to history (${n} samples)`,
+                    toastDeleted: 'Session deleted',
+                    toastCsvImported: (n) => `CSV loaded: ${n} samples`,
+                    toastCsvInvalid: 'Could not parse CSV file',
+                    toastStorageFull: 'Browser storage limit reached',
                     toastExported: (n) => `Exported samples: ${n}`,
                     engineInit: 'Init…',
                     engineNative: 'BarcodeDetector (HW)',
@@ -398,6 +532,7 @@
                     helpBtn: 'Как пользоваться?',
                     tabScanner: 'Сканер',
                     tabGenerator: 'Генератор QR',
+                    tabHistory: 'История',
                     helpTitle: 'Как измерить сквозную задержку (без синхронизации часов):',
                     helpStep1: 'На экране-источнике откройте вкладку «Генератор QR» (можно на другом телефоне, планшете или ПК).',
                     helpStep2: 'Наведите тестируемую камеру на этот QR-код так, чтобы её изображение выводилось на экран-приёмник.',
@@ -434,7 +569,21 @@
                     chartAvg: 'Средняя',
                     waitingData: 'Ожидание данных…',
                     reset: 'Сброс',
+                    save: 'Сохранить',
                     exportCsv: 'Экспорт CSV',
+                    historyTitle: 'Сохранённые измерения',
+                    importCsv: 'Открыть CSV',
+                    historyEmptyTitle: 'Нет сохранённых измерений',
+                    historyEmptyHint: 'Нажмите «Сохранить» на вкладке «Сканер», чтобы сохранить сессию, или «Открыть CSV», чтобы просмотреть экспортированный файл.',
+                    sourceRecorded: 'Сохранено',
+                    sourceCsv: 'CSV',
+                    back: '← Назад',
+                    deleteBtn: 'Удалить',
+                    sessionChartTitle: (n) => `Все замеры (${n})`,
+                    sessionRowsTitle: 'Журнал замеров',
+                    colIndex: '#',
+                    colTime: 'Время',
+                    colLatency: 'Задержка',
                     foundOne: 'Найден 1/2',
                     source: 'Источник',
                     receiver: 'Приёмник',
@@ -442,6 +591,12 @@
                     msPillFiltered: (v) => `${v} мс (фильтр)`,
                     toastReset: 'Статистика сброшена',
                     toastNoExport: 'Нет данных для экспорта',
+                    toastNoSave: 'Нет данных для сохранения',
+                    toastSaved: (n) => `Сохранено в историю (${n} замеров)`,
+                    toastDeleted: 'Сессия удалена',
+                    toastCsvImported: (n) => `CSV загружен: ${n} замеров`,
+                    toastCsvInvalid: 'Не удалось прочитать CSV-файл',
+                    toastStorageFull: 'Хранилище браузера заполнено',
                     toastExported: (n) => `Экспортировано замеров: ${n}`,
                     engineInit: 'Инициализация…',
                     engineNative: 'BarcodeDetector (HW)',
@@ -452,6 +607,7 @@
                     helpBtn: 'Як користуватися?',
                     tabScanner: 'Сканер',
                     tabGenerator: 'Генератор QR',
+                    tabHistory: 'Історія',
                     helpTitle: 'Як виміряти наскрізну затримку (без синхронізації годинників):',
                     helpStep1: 'На екрані-джерелі відкрийте вкладку «Генератор QR» (можна на іншому смартфоні, планшеті або ПК).',
                     helpStep2: 'Наведіть тестовану камеру на цей QR-код так, щоб її зображення виводилося на екран-приймач.',
@@ -488,7 +644,21 @@
                     chartAvg: 'Середня',
                     waitingData: 'Очікування даних…',
                     reset: 'Скинути',
+                    save: 'Зберегти',
                     exportCsv: 'Експорт CSV',
+                    historyTitle: 'Збережені вимірювання',
+                    importCsv: 'Відкрити CSV',
+                    historyEmptyTitle: 'Немає збережених вимірювань',
+                    historyEmptyHint: 'Натисніть «Зберегти» на вкладці «Сканер», щоб зберегти сесію, або «Відкрити CSV», щоб переглянути експортований файл.',
+                    sourceRecorded: 'Збережено',
+                    sourceCsv: 'CSV',
+                    back: '← Назад',
+                    deleteBtn: 'Видалити',
+                    sessionChartTitle: (n) => `Усі заміри (${n})`,
+                    sessionRowsTitle: 'Журнал замірів',
+                    colIndex: '#',
+                    colTime: 'Час',
+                    colLatency: 'Затримка',
                     foundOne: 'Знайдено 1/2',
                     source: 'Джерело',
                     receiver: 'Приймач',
@@ -496,6 +666,12 @@
                     msPillFiltered: (v) => `${v} мс (фільтр)`,
                     toastReset: 'Статистику скинуто',
                     toastNoExport: 'Немає даних для експорту',
+                    toastNoSave: 'Немає даних для збереження',
+                    toastSaved: (n) => `Збережено в історію (${n} замірів)`,
+                    toastDeleted: 'Сесію видалено',
+                    toastCsvImported: (n) => `CSV завантажено: ${n} замірів`,
+                    toastCsvInvalid: 'Не вдалося прочитати CSV-файл',
+                    toastStorageFull: 'Сховище браузера заповнено',
                     toastExported: (n) => `Експортовано замірів: ${n}`,
                     engineInit: 'Ініціалізація…',
                     engineNative: 'BarcodeDetector (HW)',
@@ -506,6 +682,7 @@
                     helpBtn: 'Jak używać?',
                     tabScanner: 'Skaner',
                     tabGenerator: 'Generator QR',
+                    tabHistory: 'Historia',
                     helpTitle: 'Jak zmierzyć opóźnienie wideo (bez synchronizacji zegarów):',
                     helpStep1: 'Na ekranie źródłowym otwórz zakładkę „Generator QR” (na innym telefonie, tablecie lub komputerze).',
                     helpStep2: 'Skieruj testowaną kamerę na ten kod QR tak, aby jej obraz wyświetlał się na ekranie odbiornika.',
@@ -542,7 +719,21 @@
                     chartAvg: 'Średnia',
                     waitingData: 'Oczekiwanie na dane…',
                     reset: 'Resetuj',
+                    save: 'Zapisz',
                     exportCsv: 'Eksportuj CSV',
+                    historyTitle: 'Zapisane pomiary',
+                    importCsv: 'Otwórz CSV',
+                    historyEmptyTitle: 'Brak zapisanych sesji',
+                    historyEmptyHint: 'Kliknij „Zapisz” w zakładce „Skaner”, aby zapisać sesję, lub „Otwórz CSV”, aby przejrzeć wyeksportowany plik.',
+                    sourceRecorded: 'Zapisano',
+                    sourceCsv: 'CSV',
+                    back: '← Wstecz',
+                    deleteBtn: 'Usuń',
+                    sessionChartTitle: (n) => `Wszystkie pomiary (${n})`,
+                    sessionRowsTitle: 'Dziennik pomiarów',
+                    colIndex: '#',
+                    colTime: 'Czas',
+                    colLatency: 'Opóźnienie',
                     foundOne: 'Znaleziono 1/2',
                     source: 'Źródło',
                     receiver: 'Odbiornik',
@@ -550,6 +741,12 @@
                     msPillFiltered: (v) => `${v} ms (filtr)`,
                     toastReset: 'Statystyki zresetowane',
                     toastNoExport: 'Brak danych do eksportu',
+                    toastNoSave: 'Brak danych do zapisania',
+                    toastSaved: (n) => `Zapisano w historii (${n} pomiarów)`,
+                    toastDeleted: 'Sesja usunięta',
+                    toastCsvImported: (n) => `Wczytano CSV: ${n} pomiarów`,
+                    toastCsvInvalid: 'Nie udało się odczytać pliku CSV',
+                    toastStorageFull: 'Osiągnięto limit pamięci przeglądarki',
                     toastExported: (n) => `Wyeksportowano pomiarów: ${n}`,
                     engineInit: 'Inicjalizacja…',
                     engineNative: 'BarcodeDetector (HW)',
@@ -583,6 +780,8 @@
             const MAX_FPS = 100;
             const DEFAULT_FPS = 30;
 
+            const STORAGE_KEY = 'qr_latency_sessions_v1';
+
             const state = {
                 activeMode: 'scanner', // Scanner first by default
                 // Generator
@@ -610,9 +809,11 @@
                 offscreenCanvas: document.createElement('canvas'),
                 offscreenCtx: null,
 
-                // Measurements
+                // Measurements & History
                 measurements: [],
-                lastPairSignature: ''
+                lastPairSignature: '',
+                savedSessions: [],
+                selectedSessionId: null
             };
 
             state.offscreenCtx = state.offscreenCanvas.getContext('2d', { willReadFrequently: true });
@@ -620,8 +821,10 @@
             const dom = {
                 tabScanner: document.getElementById('tabScanner'),
                 tabGenerator: document.getElementById('tabGenerator'),
+                tabHistory: document.getElementById('tabHistory'),
                 scannerSection: document.getElementById('scannerSection'),
                 generatorSection: document.getElementById('generatorSection'),
+                historySection: document.getElementById('historySection'),
                 toggleHelpBtn: document.getElementById('toggleHelpBtn'),
                 helpPanel: document.getElementById('helpPanel'),
                 helpTitle: document.getElementById('helpTitle'),
@@ -691,17 +894,58 @@
                 chartAvgLegend: document.getElementById('chartAvgLegend'),
                 chartCanvas: document.getElementById('chartCanvas'),
                 resetStatsBtn: document.getElementById('resetStatsBtn'),
-                exportCsvBtn: document.getElementById('exportCsvBtn')
+                saveSessionBtn: document.getElementById('saveSessionBtn'),
+                exportCsvBtn: document.getElementById('exportCsvBtn'),
+
+                // History & CSV reader
+                importCsvInput: document.getElementById('importCsvInput'),
+                historyListView: document.getElementById('historyListView'),
+                historyTitle: document.getElementById('historyTitle'),
+                importCsvBtn: document.getElementById('importCsvBtn'),
+                historyEmptyState: document.getElementById('historyEmptyState'),
+                historyEmptyTitle: document.getElementById('historyEmptyTitle'),
+                historyEmptyHint: document.getElementById('historyEmptyHint'),
+                historyListContainer: document.getElementById('historyListContainer'),
+                historyDetailView: document.getElementById('historyDetailView'),
+                historyBackBtn: document.getElementById('historyBackBtn'),
+                detailSessionName: document.getElementById('detailSessionName'),
+                detailSessionMeta: document.getElementById('detailSessionMeta'),
+                detailExportCsvBtn: document.getElementById('detailExportCsvBtn'),
+                detailDeleteBtn: document.getElementById('detailDeleteBtn'),
+                hLblAvg: document.getElementById('hLblAvg'),
+                hLblMin: document.getElementById('hLblMin'),
+                hLblMax: document.getElementById('hLblMax'),
+                hLblMedian: document.getElementById('hLblMedian'),
+                hLblJitter: document.getElementById('hLblJitter'),
+                hLblCount: document.getElementById('hLblCount'),
+                hStatAvg: document.getElementById('hStatAvg'),
+                hStatMin: document.getElementById('hStatMin'),
+                hStatMax: document.getElementById('hStatMax'),
+                hStatP50: document.getElementById('hStatP50'),
+                hStatP95: document.getElementById('hStatP95'),
+                hStatP99: document.getElementById('hStatP99'),
+                hStatStd: document.getElementById('hStatStd'),
+                hStatCount: document.getElementById('hStatCount'),
+                historyChartTitle: document.getElementById('historyChartTitle'),
+                historyChartAvgLegend: document.getElementById('historyChartAvgLegend'),
+                historyChartCanvas: document.getElementById('historyChartCanvas'),
+                historyRowsTitle: document.getElementById('historyRowsTitle'),
+                colIndex: document.getElementById('colIndex'),
+                colTime: document.getElementById('colTime'),
+                colLatency: document.getElementById('colLatency'),
+                historyRowsBody: document.getElementById('historyRowsBody')
             };
 
             const qrCtx = dom.qrCanvas.getContext('2d');
             const overlayCtx = dom.overlayCanvas.getContext('2d');
             const chartCtx = dom.chartCanvas.getContext('2d');
+            const historyChartCtx = dom.historyChartCanvas.getContext('2d');
 
             function applyTranslations() {
                 dom.toggleHelpBtn.textContent = t.helpBtn;
                 dom.tabScanner.textContent = t.tabScanner;
                 dom.tabGenerator.textContent = t.tabGenerator;
+                dom.tabHistory.textContent = t.tabHistory;
                 dom.helpTitle.textContent = t.helpTitle;
                 dom.helpStep1.textContent = t.helpStep1;
                 dom.helpStep2.textContent = t.helpStep2;
@@ -734,7 +978,28 @@
                 dom.chartTitle.textContent = t.chartTitle;
                 dom.chartAvgLegend.textContent = t.chartAvg;
                 dom.resetStatsBtn.textContent = t.reset;
+                dom.saveSessionBtn.textContent = t.save;
                 dom.exportCsvBtn.textContent = t.exportCsv;
+
+                // History translations
+                dom.historyTitle.textContent = t.historyTitle;
+                dom.importCsvBtn.textContent = t.importCsv;
+                dom.historyEmptyTitle.textContent = t.historyEmptyTitle;
+                dom.historyEmptyHint.textContent = t.historyEmptyHint;
+                dom.historyBackBtn.textContent = t.back;
+                dom.detailExportCsvBtn.textContent = t.exportCsv;
+                dom.detailDeleteBtn.textContent = t.deleteBtn;
+                dom.hLblAvg.textContent = t.avg;
+                dom.hLblMin.textContent = t.min;
+                dom.hLblMax.textContent = t.max;
+                dom.hLblMedian.textContent = t.median;
+                dom.hLblJitter.textContent = t.jitter;
+                dom.hLblCount.textContent = t.samples;
+                dom.historyChartAvgLegend.textContent = t.chartAvg;
+                dom.historyRowsTitle.textContent = t.sessionRowsTitle;
+                dom.colIndex.textContent = t.colIndex;
+                dom.colTime.textContent = t.colTime;
+                dom.colLatency.textContent = t.colLatency;
             }
 
             // =====================================================================
@@ -805,33 +1070,32 @@
                 if (isFullscreenActive()) exitQrFullscreen();
                 state.activeMode = mode;
 
-                const activeCls = 'py-2 px-3 rounded-lg text-xs sm:text-sm font-semibold transition-all bg-emerald-500 text-slate-950 shadow-sm';
-                const inactiveCls = 'py-2 px-3 rounded-lg text-xs sm:text-sm font-semibold transition-all text-slate-400 hover:text-slate-200';
+                const activeCls = 'py-2 px-2 rounded-lg text-xs sm:text-sm font-semibold transition-all bg-emerald-500 text-slate-950 shadow-sm truncate';
+                const inactiveCls = 'py-2 px-2 rounded-lg text-xs sm:text-sm font-semibold transition-all text-slate-400 hover:text-slate-200 truncate';
+
+                dom.tabScanner.className = mode === 'scanner' ? activeCls : inactiveCls;
+                dom.tabGenerator.className = mode === 'generator' ? activeCls : inactiveCls;
+                dom.tabHistory.className = mode === 'history' ? activeCls : inactiveCls;
+                dom.tabScanner.setAttribute('aria-selected', String(mode === 'scanner'));
+                dom.tabGenerator.setAttribute('aria-selected', String(mode === 'generator'));
+                dom.tabHistory.setAttribute('aria-selected', String(mode === 'history'));
+
+                dom.scannerSection.classList.toggle('hidden', mode !== 'scanner');
+                dom.generatorSection.classList.toggle('hidden', mode !== 'generator');
+                dom.historySection.classList.toggle('hidden', mode !== 'history');
 
                 if (mode === 'generator') {
-                    dom.tabGenerator.className = activeCls;
-                    dom.tabScanner.className = inactiveCls;
-                    dom.tabGenerator.setAttribute('aria-selected', 'true');
-                    dom.tabScanner.setAttribute('aria-selected', 'false');
-
-                    dom.generatorSection.classList.remove('hidden');
-                    dom.scannerSection.classList.add('hidden');
-
                     stopScanner();
                     startGenerator();
-                } else {
-                    dom.tabScanner.className = activeCls;
-                    dom.tabGenerator.className = inactiveCls;
-                    dom.tabScanner.setAttribute('aria-selected', 'true');
-                    dom.tabGenerator.setAttribute('aria-selected', 'false');
-
-                    dom.generatorSection.classList.add('hidden');
-                    dom.scannerSection.classList.remove('hidden');
-
+                } else if (mode === 'scanner') {
                     stopGenerator();
                     startScanner();
                     resizeChartCanvas();
                     drawChart();
+                } else {
+                    stopGenerator();
+                    stopScanner();
+                    renderHistoryView();
                 }
             }
 
@@ -1469,14 +1733,14 @@
                 chartCtx.restore();
             }
 
-            async function exportToCsv() {
-                if (state.measurements.length === 0) {
+            async function exportMeasurementsToCsv(measurements, fileName = 'latency_measurements.csv') {
+                if (!measurements || measurements.length === 0) {
                     showToast(t.toastNoExport, 'error');
                     return;
                 }
 
                 const header = 'index,timestamp_iso,source_ms,display_ms,latency_ms';
-                const rows = state.measurements.map(m =>
+                const rows = measurements.map(m =>
                     `${m.index},${m.timestampIso},${m.sourceMs},${m.displayMs},${m.latencyMs}`
                 );
                 const csvContent = [header, ...rows].join('\n');
@@ -1484,10 +1748,10 @@
 
                 // Use Web Share API with file support on mobile browsers when available
                 try {
-                    const file = new File([blob], 'latency_measurements.csv', { type: 'text/csv' });
+                    const file = new File([blob], fileName, { type: 'text/csv' });
                     if (navigator.canShare && navigator.canShare({ files: [file] })) {
                         await navigator.share({ files: [file], title: 'QR Latency Meter CSV' });
-                        showToast(t.toastExported(state.measurements.length));
+                        showToast(t.toastExported(measurements.length));
                         return;
                     }
                 } catch (err) {
@@ -1497,13 +1761,393 @@
                 const url = URL.createObjectURL(blob);
                 const link = document.createElement('a');
                 link.href = url;
-                link.download = 'latency_measurements.csv';
+                link.download = fileName;
                 document.body.appendChild(link);
                 link.click();
                 document.body.removeChild(link);
                 setTimeout(() => URL.revokeObjectURL(url), 1000);
 
-                showToast(t.toastExported(state.measurements.length));
+                showToast(t.toastExported(measurements.length));
+            }
+
+            // =====================================================================
+            // HISTORY STORAGE (LOCALSTORAGE) & CSV READER
+            // =====================================================================
+            function computeStats(measurements) {
+                const count = measurements.length;
+                if (count === 0) {
+                    return { count: 0, avg: null, min: null, max: null, p50: null, p95: null, p99: null, std: null };
+                }
+                const values = measurements.map(m => m.latencyMs);
+                const sorted = [...values].sort((a, b) => a - b);
+                const avg = values.reduce((a, b) => a + b, 0) / count;
+                const variance = values.reduce((acc, v) => acc + Math.pow(v - avg, 2), 0) / count;
+                return {
+                    count,
+                    avg,
+                    min: sorted[0],
+                    max: sorted[count - 1],
+                    p50: percentile(sorted, 50),
+                    p95: percentile(sorted, 95),
+                    p99: percentile(sorted, 99),
+                    std: Math.sqrt(variance)
+                };
+            }
+
+            function parseCsvText(rawText) {
+                const cleaned = String(rawText || '').replace(/^\uFEFF/, '');
+                const lines = cleaned.split(/\r?\n/);
+                const parsed = [];
+
+                for (const rawLine of lines) {
+                    const line = rawLine.trim();
+                    if (!line) continue;
+                    const delimiter = (line.includes(',') || !line.includes(';')) ? ',' : ';';
+                    const parts = line.split(delimiter).map(p => p.trim().replace(/^"|"$/g, ''));
+                    if (parts.length < 5) continue;
+
+                    if (parts[0].toLowerCase() === 'index' || parts[4].toLowerCase() === 'latency_ms') {
+                        continue;
+                    }
+
+                    const sourceMs = Number(parts[2]);
+                    const displayMs = Number(parts[3]);
+                    if (!Number.isFinite(sourceMs) || !Number.isFinite(displayMs)) continue;
+
+                    const parsedLatency = Number(parts[4]);
+                    const latencyMs = Number.isFinite(parsedLatency) ? parsedLatency : (sourceMs - displayMs);
+                    const parsedIdx = parseInt(parts[0], 10);
+
+                    parsed.push({
+                        index: Number.isFinite(parsedIdx) ? parsedIdx : (parsed.length + 1),
+                        timestampIso: parts[1],
+                        sourceMs: Math.round(sourceMs),
+                        displayMs: Math.round(displayMs),
+                        latencyMs: Math.round(latencyMs)
+                    });
+                }
+
+                return parsed;
+            }
+
+            function formatLocalDateTime(iso) {
+                const d = new Date(iso);
+                if (Number.isNaN(d.getTime())) return String(iso || '');
+                const pad = (n) => String(n).padStart(2, '0');
+                return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+            }
+
+            function formatSessionDefaultName(date) {
+                const pad = (n) => String(n).padStart(2, '0');
+                return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`;
+            }
+
+            function formatRowTime(iso) {
+                const d = new Date(iso);
+                if (Number.isNaN(d.getTime())) return String(iso || '').slice(-12);
+                const pad = (n, len = 2) => String(n).padStart(len, '0');
+                return `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}.${pad(d.getMilliseconds(), 3)}`;
+            }
+
+            function loadSavedSessions() {
+                try {
+                    const raw = localStorage.getItem(STORAGE_KEY);
+                    if (!raw) {
+                        state.savedSessions = [];
+                        return;
+                    }
+                    const list = JSON.parse(raw);
+                    state.savedSessions = Array.isArray(list) ? list : [];
+                } catch (_) {
+                    state.savedSessions = [];
+                }
+            }
+
+            function persistSavedSessions() {
+                try {
+                    localStorage.setItem(STORAGE_KEY, JSON.stringify(state.savedSessions));
+                    return true;
+                } catch (_) {
+                    showToast(t.toastStorageFull, 'error');
+                    return false;
+                }
+            }
+
+            function createSessionRecord(name, source, measurements) {
+                const now = new Date();
+                const id = `${now.getTime()}_${Math.random().toString(36).slice(2, 8)}`;
+                return {
+                    id,
+                    name,
+                    createdAtIso: now.toISOString(),
+                    source,
+                    measurements: measurements.map(m => ({ ...m }))
+                };
+            }
+
+            function saveCurrentSession() {
+                if (state.measurements.length === 0) {
+                    showToast(t.toastNoSave, 'error');
+                    return;
+                }
+                const session = createSessionRecord(
+                    formatSessionDefaultName(new Date()),
+                    'recorded',
+                    state.measurements
+                );
+                state.savedSessions.unshift(session);
+                if (persistSavedSessions()) {
+                    showToast(t.toastSaved(session.measurements.length));
+                } else {
+                    state.savedSessions.shift();
+                }
+            }
+
+            function importCsvText(fileName, rawText) {
+                const parsed = parseCsvText(rawText);
+                if (parsed.length === 0) {
+                    showToast(t.toastCsvInvalid, 'error');
+                    return;
+                }
+                const cleanName = String(fileName || '')
+                    .trim()
+                    .replace(/\.csv$/i, '') || formatSessionDefaultName(new Date());
+
+                const session = createSessionRecord(cleanName, 'csv', parsed);
+                state.savedSessions.unshift(session);
+                persistSavedSessions();
+                state.selectedSessionId = session.id;
+                if (state.activeMode !== 'history') {
+                    switchMode('history');
+                } else {
+                    renderHistoryView();
+                }
+                showToast(t.toastCsvImported(parsed.length));
+            }
+
+            function deleteHistorySession(id) {
+                state.savedSessions = state.savedSessions.filter(s => s.id !== id);
+                if (state.selectedSessionId === id) {
+                    state.selectedSessionId = null;
+                }
+                persistSavedSessions();
+                renderHistoryView();
+                showToast(t.toastDeleted);
+            }
+
+            function renderHistoryView() {
+                const selected = state.savedSessions.find(s => s.id === state.selectedSessionId) || null;
+                if (selected) {
+                    dom.historyListView.classList.add('hidden');
+                    dom.historyDetailView.classList.remove('hidden');
+                    renderHistoryDetail(selected);
+                } else {
+                    dom.historyDetailView.classList.add('hidden');
+                    dom.historyListView.classList.remove('hidden');
+                    renderHistoryList();
+                }
+            }
+
+            function renderHistoryList() {
+                dom.historyListContainer.innerHTML = '';
+                const hasItems = state.savedSessions.length > 0;
+                dom.historyEmptyState.classList.toggle('hidden', hasItems);
+
+                for (const session of state.savedSessions) {
+                    const stats = computeStats(session.measurements || []);
+                    const isCsv = session.source === 'csv';
+                    const badgeClass = isCsv
+                        ? 'bg-sky-500/15 text-sky-400 border-sky-500/40'
+                        : 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30';
+
+                    const card = document.createElement('div');
+                    card.className = 'bg-cardbg hover:bg-slate-800/90 rounded-2xl p-3 border border-slate-800 cursor-pointer transition flex flex-col gap-2.5';
+                    card.addEventListener('click', () => {
+                        state.selectedSessionId = session.id;
+                        renderHistoryView();
+                    });
+
+                    const topRow = document.createElement('div');
+                    topRow.className = 'flex items-center justify-between gap-2';
+
+                    const titleWrap = document.createElement('div');
+                    titleWrap.className = 'min-w-0 flex-1';
+                    const titleEl = document.createElement('div');
+                    titleEl.className = 'text-xs sm:text-sm font-semibold text-slate-100 truncate';
+                    titleEl.textContent = session.name;
+                    const dateEl = document.createElement('div');
+                    dateEl.className = 'font-mono text-[11px] text-slate-400 mt-0.5';
+                    dateEl.textContent = formatLocalDateTime(session.createdAtIso);
+                    titleWrap.appendChild(titleEl);
+                    titleWrap.appendChild(dateEl);
+
+                    const rightWrap = document.createElement('div');
+                    rightWrap.className = 'flex items-center gap-1.5 shrink-0';
+
+                    const badge = document.createElement('span');
+                    badge.className = `text-[10px] font-semibold px-2 py-0.5 rounded-md border ${badgeClass}`;
+                    badge.textContent = isCsv ? t.sourceCsv : t.sourceRecorded;
+
+                    const delBtn = document.createElement('button');
+                    delBtn.type = 'button';
+                    delBtn.className = 'px-2 py-1 rounded-lg bg-slate-900 hover:bg-rose-950 border border-slate-700 hover:border-rose-500/50 text-rose-400 text-[11px] font-semibold transition';
+                    delBtn.textContent = t.deleteBtn;
+                    delBtn.addEventListener('click', (e) => {
+                        e.stopPropagation();
+                        deleteHistorySession(session.id);
+                    });
+
+                    rightWrap.appendChild(badge);
+                    rightWrap.appendChild(delBtn);
+                    topRow.appendChild(titleWrap);
+                    topRow.appendChild(rightWrap);
+
+                    const metricsRow = document.createElement('div');
+                    metricsRow.className = 'grid grid-cols-4 gap-1.5';
+                    const chips = [
+                        { label: t.avg, val: stats.avg !== null ? stats.avg.toFixed(1) : '—', cls: 'text-slate-100' },
+                        { label: t.min, val: stats.min !== null ? String(stats.min) : '—', cls: 'text-emerald-400' },
+                        { label: t.max, val: stats.max !== null ? String(stats.max) : '—', cls: 'text-amber-400' },
+                        { label: t.samples, val: String(stats.count), cls: 'text-sky-400' }
+                    ];
+                    for (const chip of chips) {
+                        const c = document.createElement('div');
+                        c.className = 'bg-slate-900/90 rounded-lg px-2 py-1.5';
+                        const l = document.createElement('div');
+                        l.className = 'text-[9px] uppercase text-slate-500 truncate';
+                        l.textContent = chip.label;
+                        const v = document.createElement('div');
+                        v.className = `font-mono text-xs font-bold tabular-nums ${chip.cls}`;
+                        v.textContent = chip.val;
+                        c.appendChild(l);
+                        c.appendChild(v);
+                        metricsRow.appendChild(c);
+                    }
+
+                    card.appendChild(topRow);
+                    card.appendChild(metricsRow);
+                    dom.historyListContainer.appendChild(card);
+                }
+            }
+
+            function renderHistoryDetail(session) {
+                const measurements = session.measurements || [];
+                const stats = computeStats(measurements);
+                const sourceLabel = session.source === 'csv' ? t.sourceCsv : t.sourceRecorded;
+
+                dom.detailSessionName.textContent = session.name;
+                dom.detailSessionMeta.textContent = `${sourceLabel} · ${formatLocalDateTime(session.createdAtIso)}`;
+
+                dom.hStatAvg.textContent = stats.avg !== null ? stats.avg.toFixed(1) : '—';
+                dom.hStatMin.textContent = stats.min !== null ? String(stats.min) : '—';
+                dom.hStatMax.textContent = stats.max !== null ? String(stats.max) : '—';
+                dom.hStatP50.textContent = stats.p50 !== null ? String(stats.p50) : '—';
+                dom.hStatP95.textContent = stats.p95 !== null ? String(stats.p95) : '—';
+                dom.hStatP99.textContent = stats.p99 !== null ? String(stats.p99) : '—';
+                dom.hStatStd.textContent = stats.std !== null ? `±${stats.std.toFixed(1)}` : '—';
+                dom.hStatCount.textContent = String(stats.count);
+                dom.historyChartTitle.textContent = t.sessionChartTitle(stats.count);
+
+                resizeHistoryChartCanvas();
+                drawHistoryChart(measurements);
+
+                dom.historyRowsBody.innerHTML = '';
+                const frag = document.createDocumentFragment();
+                const avgVal = stats.avg || 0;
+                for (const m of measurements) {
+                    const row = document.createElement('div');
+                    row.className = 'grid grid-cols-[44px_1fr_84px] items-center px-3 py-1.5';
+
+                    const idxEl = document.createElement('span');
+                    idxEl.className = 'text-slate-500';
+                    idxEl.textContent = String(m.index);
+
+                    const timeEl = document.createElement('span');
+                    timeEl.className = 'text-slate-300 truncate';
+                    timeEl.textContent = formatRowTime(m.timestampIso);
+
+                    const latEl = document.createElement('span');
+                    const isSpike = avgVal > 0 && m.latencyMs > avgVal * 1.25;
+                    latEl.className = `text-right font-semibold ${isSpike ? 'text-amber-400' : 'text-emerald-400'}`;
+                    latEl.textContent = t.msPill(m.latencyMs);
+
+                    row.appendChild(idxEl);
+                    row.appendChild(timeEl);
+                    row.appendChild(latEl);
+                    frag.appendChild(row);
+                }
+                dom.historyRowsBody.appendChild(frag);
+            }
+
+            function resizeHistoryChartCanvas() {
+                const rect = dom.historyChartCanvas.parentElement.getBoundingClientRect();
+                const dpr = window.devicePixelRatio || 1;
+                dom.historyChartCanvas.width = Math.max(100, Math.floor(rect.width * dpr));
+                dom.historyChartCanvas.height = Math.max(60, Math.floor(rect.height * dpr));
+                historyChartCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+            }
+
+            function drawHistoryChart(measurements) {
+                const rect = dom.historyChartCanvas.parentElement.getBoundingClientRect();
+                const w = rect.width;
+                const h = rect.height;
+                historyChartCtx.clearRect(0, 0, w, h);
+
+                const raw = (measurements || []).map(m => m.latencyMs);
+                if (raw.length === 0) {
+                    historyChartCtx.fillStyle = '#475569';
+                    historyChartCtx.font = '12px Inter, sans-serif';
+                    historyChartCtx.textAlign = 'center';
+                    historyChartCtx.textBaseline = 'middle';
+                    historyChartCtx.fillText(t.waitingData, w / 2, h / 2);
+                    return;
+                }
+
+                let values = raw;
+                if (raw.length > 240) {
+                    const bucket = raw.length / 240;
+                    values = [];
+                    for (let i = 0; i < 240; i++) {
+                        const start = Math.floor(i * bucket);
+                        const end = Math.min(raw.length, Math.max(start + 1, Math.floor((i + 1) * bucket)));
+                        let sum = 0;
+                        for (let k = start; k < end; k++) sum += raw[k];
+                        values.push(sum / (end - start));
+                    }
+                }
+
+                const maxVal = Math.max(...values, 10);
+                const minVal = Math.min(...values, 0);
+                const range = Math.max(1, maxVal - minVal);
+                const avg = values.reduce((a, b) => a + b, 0) / values.length;
+
+                const padTop = 8;
+                const padBottom = 4;
+                const drawH = h - padTop - padBottom;
+                const barSlot = w / values.length;
+                const gap = values.length > 100 ? 0.5 : 1.5;
+                const barW = Math.max(1.5, barSlot - gap);
+
+                values.forEach((val, idx) => {
+                    const norm = (val - minVal) / range;
+                    const barH = Math.max(3, norm * drawH);
+                    const x = idx * barSlot;
+                    const y = h - padBottom - barH;
+                    historyChartCtx.fillStyle = val > avg * 1.25 ? '#f59e0b' : '#38bdf8';
+                    historyChartCtx.fillRect(x, y, barW, barH);
+                });
+
+                const avgNorm = (avg - minVal) / range;
+                const avgY = h - padBottom - avgNorm * drawH;
+                historyChartCtx.save();
+                historyChartCtx.strokeStyle = '#10b981';
+                historyChartCtx.lineWidth = 1.5;
+                historyChartCtx.setLineDash([4, 3]);
+                historyChartCtx.beginPath();
+                historyChartCtx.moveTo(0, avgY);
+                historyChartCtx.lineTo(w, avgY);
+                historyChartCtx.stroke();
+                historyChartCtx.restore();
             }
 
             // =====================================================================
@@ -1511,6 +2155,7 @@
             // =====================================================================
             dom.tabScanner.addEventListener('click', () => switchMode('scanner'));
             dom.tabGenerator.addEventListener('click', () => switchMode('generator'));
+            dom.tabHistory.addEventListener('click', () => switchMode('history'));
 
             dom.toggleHelpBtn.addEventListener('click', () => {
                 dom.helpPanel.classList.toggle('hidden');
@@ -1587,14 +2232,56 @@
                 showToast(t.toastReset);
             });
 
-            dom.exportCsvBtn.addEventListener('click', exportToCsv);
+            dom.saveSessionBtn.addEventListener('click', saveCurrentSession);
+            dom.exportCsvBtn.addEventListener('click', () => exportMeasurementsToCsv(state.measurements, 'latency_measurements.csv'));
+
+            dom.importCsvBtn.addEventListener('click', () => {
+                dom.importCsvInput.value = '';
+                dom.importCsvInput.click();
+            });
+
+            dom.importCsvInput.addEventListener('change', async (e) => {
+                const file = e.target.files && e.target.files[0];
+                if (!file) return;
+                try {
+                    const text = await file.text();
+                    importCsvText(file.name, text);
+                } catch (_) {
+                    showToast(t.toastCsvInvalid, 'error');
+                }
+            });
+
+            dom.historyBackBtn.addEventListener('click', () => {
+                state.selectedSessionId = null;
+                renderHistoryView();
+            });
+
+            dom.detailExportCsvBtn.addEventListener('click', () => {
+                const selected = state.savedSessions.find(s => s.id === state.selectedSessionId);
+                if (!selected) return;
+                const safeName = String(selected.name || 'latency_measurements')
+                    .replace(/[^a-zA-Z0-9._-]/g, '_') || 'latency_measurements';
+                exportMeasurementsToCsv(selected.measurements, `${safeName}.csv`);
+            });
+
+            dom.detailDeleteBtn.addEventListener('click', () => {
+                if (state.selectedSessionId) {
+                    deleteHistorySession(state.selectedSessionId);
+                }
+            });
 
             window.addEventListener('resize', () => {
                 if (state.activeMode === 'generator') {
                     updateQrCanvasSize();
-                } else {
+                } else if (state.activeMode === 'scanner') {
                     resizeChartCanvas();
                     drawChart();
+                } else if (state.activeMode === 'history' && state.selectedSessionId) {
+                    const selected = state.savedSessions.find(s => s.id === state.selectedSessionId);
+                    if (selected) {
+                        resizeHistoryChartCanvas();
+                        drawHistoryChart(selected.measurements);
+                    }
                 }
             });
 
@@ -1603,6 +2290,7 @@
             // =====================================================================
             window.addEventListener('load', () => {
                 applyTranslations();
+                loadSavedSessions();
                 setTargetFps(DEFAULT_FPS, true);
                 requestWakeLock();
                 resizeChartCanvas();
